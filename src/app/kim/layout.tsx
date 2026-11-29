@@ -6,6 +6,7 @@ import "./kim-journey.css";
 import "./kim-organ-scan.css";
 import "./kim-quotes.css";
 import "./kim-roadmap.css";
+import "./kim-careers.css";
 import "./kim-diamond.css";
 
 import { Archivo, JetBrains_Mono, Patrick_Hand } from "next/font/google";

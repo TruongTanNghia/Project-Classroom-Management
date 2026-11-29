@@ -1,0 +1,619 @@
+/* =====================================================================
+   "Bản đồ nghề nghiệp ngành AI" (KimCareers.tsx + KimCareersFx.tsx), dưới roadmap ở trang /roadmap.
+   Bố cục y như tấm hình anh Nghĩa đưa; màu là màu Xưởng Kim của trang: thép (chỗ hình dùng xanh
+   đậm), nhôm xước (chỗ hình dùng ô xanh nhạt), đồng thau và vàng (chỗ hình dùng xanh ngọc).
+   Luật màu mệnh Kim: chỉ trắng, bạc, thép, vàng, nâu đất.
+   ===================================================================== */
+.kim-cm-frame {
+  --cm-ink: color-mix(in srgb, var(--ink) 62%, var(--line));
+  position: relative;
+  padding: clamp(30px, 3.4vw, 50px) clamp(16px, 2.8vw, 42px) clamp(22px, 2.8vw, 38px);
+  border-radius: 28px;
+  background-color: color-mix(in srgb, var(--surface) 55%, var(--page));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--line) 75%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 75%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: -1px -1px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+/* nẹp bốn góc */
+.kim-cm-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid color-mix(in srgb, var(--ink) 42%, transparent);
+  pointer-events: none;
+}
+.kim-cm-corner.c1 { top: 14px; left: 14px; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 6px; }
+.kim-cm-corner.c2 { top: 14px; right: 14px; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 6px; }
+.kim-cm-corner.c3 { bottom: 14px; left: 14px; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 6px; }
+.kim-cm-corner.c4 { bottom: 14px; right: 14px; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 6px; }
+
+/* ---------- tiêu đề ---------- */
+.kim-cm-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: clamp(30px, 3.4vw, 46px);
+  text-align: center;
+}
+.kim-cm-titlerow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.4vw, 34px);
+  width: 100%;
+}
+.kim-cm-head h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 44px);
+  font-weight: 860;
+  font-stretch: 106%;
+  line-height: 1.04;
+  letter-spacing: -0.008em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--ink);
+}
+@media (min-width: 1000px) {
+  .kim-cm-head h2 {
+    white-space: nowrap;
+  }
+}
+/* thước kẻ hai bên tiêu đề: một đường, các vạch chia, hai đầu tròn */
+.kim-cm-ruler {
+  --rl: color-mix(in srgb, var(--ink) 55%, transparent);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 36px;
+  max-width: 260px;
+  height: 14px;
+  background:
+    linear-gradient(var(--rl), var(--rl)) center / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--rl) 0 1.5px, transparent 1.5px 42px) 21px 50% / calc(100% - 24px) 9px no-repeat;
+}
+.kim-cm-ruler::before,
+.kim-cm-ruler::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rl);
+  background: var(--surface);
+  translate: 0 -50%;
+}
+.kim-cm-ruler::before {
+  left: -4px;
+}
+.kim-cm-ruler::after {
+  right: -4px;
+}
+.kim-cm-sub {
+  margin: 0;
+  padding: 7px 26px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cm-ink);
+  background: var(--surface);
+  font-size: clamp(14.5px, 1.3vw, 18px);
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* ---------- bảng: 3 thẻ | con chip | 3 thẻ ---------- */
+.kim-cm-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(236px, 270px) minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  row-gap: 20px;
+  column-gap: 60px;
+}
+.kim-cm-card.is-l[data-row="0"] { grid-area: 1 / 1; }
+.kim-cm-card.is-l[data-row="1"] { grid-area: 2 / 1; }
+.kim-cm-card.is-l[data-row="2"] { grid-area: 3 / 1; }
+.kim-cm-card.is-r[data-row="0"] { grid-area: 1 / 3; }
+.kim-cm-card.is-r[data-row="1"] { grid-area: 2 / 3; }
+.kim-cm-card.is-r[data-row="2"] { grid-area: 3 / 3; }
+.kim-cm-hub {
+  grid-area: 1 / 2 / 4 / 3;
+}
+/* dây nối (KimCareersFx vẽ) nằm dưới thẻ và con chip */
+.kim-cm-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kim-cm-wires .w {
+  fill: none;
+  stroke: var(--cm-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kim-cm-wires .d0 {
+  fill: var(--cm-ink);
+}
+.kim-cm-wires .d1 {
+  fill: var(--brass);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.kim-cm-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 18px 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--cm-ink);
+  box-shadow: 3px 4px 0 -1px color-mix(in srgb, var(--ink) 10%, transparent), var(--shadow-sm);
+}
+/* ô số tối đè lên mép trên, thẳng hàng với cột chữ */
+.kim-cm-no {
+  position: absolute;
+  top: 0;
+  left: 78px;
+  translate: 0 -50%;
+  display: inline-grid;
+  place-items: center;
+  min-width: 52px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--steel);
+  color: var(--on-steel);
+  font-size: 19px;
+  font-weight: 820;
+  font-stretch: 112%;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -8px rgba(20, 22, 24, 0.7);
+}
+.kim-canvas.dark .kim-cm-no {
+  border: 1px solid var(--line-2);
+}
+.kim-cm-top {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: start;
+}
+.kim-cm-top .kim-ico {
+  width: 46px;
+  height: 46px;
+  margin-top: 2px;
+}
+/* chừa chỗ cho ô số ở đầu dòng tên; tên dài xuống dòng vẫn thẳng hàng sau ô số */
+.kim-cm-top h3 {
+  margin: -6px 0 6px;
+  padding-left: 66px;
+  font-size: 19px;
+  font-weight: 780;
+  font-stretch: 106%;
+  line-height: 1.22;
+  letter-spacing: -0.006em;
+  color: var(--ink);
+}
+.kim-cm-top p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--body);
+  text-wrap: pretty;
+}
+/* các vị trí: ô nhôm xước bằng nhau xếp một hàng */
+.kim-cm-roles {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kim-cm-roles li {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  padding: 6px 5px;
+  border-radius: 10px;
+  background: var(--panel);
+  background-image: var(--brushed);
+  border: 1px solid var(--line-2);
+  box-shadow: inset 0 1px 0 var(--spun), 0 1px 0 rgba(36, 39, 43, 0.06);
+  font-size: 13px;
+  font-weight: 720;
+  line-height: 1.22;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+/* ---------- con chip "AI" giữa bảng ---------- */
+.kim-cm-hub {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.kim-cm-emb {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  aspect-ratio: 1;
+  overflow: visible;
+  filter: drop-shadow(0 18px 26px rgba(20, 22, 24, 0.22));
+}
+.kim-cm-emb .e-out {
+  fill: var(--surface);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.kim-cm-emb .e-trk {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line-2) 65%, transparent);
+  stroke-width: 12;
+}
+.kim-cm-emb .e-arcs {
+  transform-origin: 120px 120px;
+  rotate: -60deg;
+}
+.kim-cm-emb .e-arcs circle {
+  fill: none;
+  stroke: url(#kim-cm-gold);
+  stroke-width: 12;
+}
+.kim-cm-emb .e-mid {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.kim-cm-emb .e-tick {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 5;
+  stroke-dasharray: 1.2 6.2;
+  opacity: 0.7;
+}
+.kim-cm-emb .e-face {
+  fill: url(#kim-cm-face);
+  stroke: color-mix(in srgb, var(--brass) 60%, transparent);
+  stroke-width: 2;
+}
+.kim-cm-emb .e-pins path {
+  fill: none;
+  stroke: url(#kim-cm-gold);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.kim-cm-emb .e-chip {
+  fill: #16181b;
+  stroke: url(#kim-cm-gold);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px rgba(243, 213, 138, 0.65));
+}
+.kim-cm-emb .e-ai {
+  font-family: var(--font-archivo), "Archivo", sans-serif;
+  font-size: 34px;
+  font-weight: 860;
+  font-stretch: 112%;
+  fill: url(#kim-cm-gold);
+}
+.kim-cm-pill {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: var(--steel);
+  color: var(--on-steel);
+  font-size: 21px;
+  font-weight: 820;
+  font-stretch: 114%;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 22px -12px rgba(20, 22, 24, 0.7);
+}
+.kim-canvas.dark .kim-cm-pill {
+  border: 1px solid var(--line-2);
+}
+.kim-cm-hub p {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--body);
+}
+
+/* ---------- hai dải: lộ trình phát triển, công nghệ cốt lõi ---------- */
+.kim-cm-strip {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: stretch;
+  margin-top: 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--cm-ink);
+  box-shadow: var(--shadow-sm);
+}
+.kim-cm-board + .kim-cm-strip {
+  margin-top: 30px;
+}
+.kim-cm-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 10px 10px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--steel);
+  color: var(--on-steel);
+}
+.kim-canvas.dark .kim-cm-label {
+  border: 1px solid var(--line-2);
+}
+.kim-cm-label svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: #f3d58a;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kim-cm-label b {
+  font-size: 21px;
+  font-weight: 780;
+  font-stretch: 106%;
+  line-height: 1.18;
+}
+.kim-cm-path ol {
+  display: flex;
+  align-items: stretch;
+  gap: 36px;
+  margin: 0;
+  padding: 26px 22px 14px 28px;
+  list-style: none;
+}
+.kim-cm-path li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 22px 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--brass) 60%, var(--line-2));
+  background: var(--surface);
+  text-align: center;
+}
+/* số bước: đồng xu viền đồng thau đè lên mép trên */
+.kim-cm-num {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--brass);
+  font-size: 16px;
+  font-weight: 820;
+  font-stretch: 112%;
+  color: var(--ink);
+}
+/* mũi tên đồng thau giữa hai bước */
+.kim-cm-path li + li::before {
+  content: "";
+  position: absolute;
+  left: -29px;
+  top: 50%;
+  width: 22px;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--brass);
+  clip-path: polygon(0 38%, 52% 38%, 52% 0, 100% 50%, 52% 100%, 52% 62%, 0 62%);
+}
+.kim-cm-path b {
+  font-size: 17px;
+  font-weight: 760;
+  font-stretch: 104%;
+  line-height: 1.25;
+}
+.kim-cm-path small,
+.kim-cm-tech small {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--body);
+}
+.kim-cm-tech ul {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  margin: 0;
+  padding: 10px 10px 10px 16px;
+  list-style: none;
+}
+.kim-cm-tech li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 6px;
+  text-align: center;
+}
+.kim-cm-tech li + li {
+  border-left: 1px solid var(--line-2);
+}
+.kim-cm-tech .kim-ico {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+}
+.kim-cm-tech b {
+  font-size: 15px;
+  font-weight: 760;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* ---------- lớp kim cương (bỏ ?plain=1 là tắt) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* vòng cung đồng thau quay chậm, con chip loé sáng */
+  .kim-jewel .kim-cm-emb .e-arcs {
+    animation: kimCmSpin 48s linear infinite;
+  }
+  .kim-jewel .kim-cm-emb .e-chip {
+    animation: kimCmGlow 3.6s ease-in-out infinite;
+  }
+  /* thẻ và con chip hiện dần khi cuộn tới (KimFx đặt data-rv): dây nối chờ con chip hiện rồi mới
+     hiện theo, không lơ lửng một mình trước */
+  .kim-jewel .kim-cm-wires {
+    transition: opacity 0.6s ease 0.45s;
+  }
+  .kim-jewel .kim-cm-board:has(> .kim-cm-hub[data-rv=""]) .kim-cm-wires {
+    opacity: 0;
+    transition: none;
+  }
+}
+@keyframes kimCmSpin {
+  from {
+    rotate: -60deg;
+  }
+  to {
+    rotate: 300deg;
+  }
+}
+@keyframes kimCmGlow {
+  50% {
+    filter: drop-shadow(0 0 12px rgba(243, 213, 138, 0.95));
+  }
+}
+/* viền sáng theo con trỏ (KimFx ghi --px/--py), như các thẻ khác của trang */
+.kim-jewel .kim-cm-card::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(300px circle at var(--px, 50%) var(--py, 50%), var(--spot-edge), transparent 64%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.kim-jewel .kim-cm-card:hover::after {
+  opacity: 1;
+}
+
+/* ---------- màn vừa và nhỏ: con chip lên đầu, thẻ xếp hai cột rồi một cột, không vẽ dây ---------- */
+@media (max-width: 1100px) {
+  .kim-cm-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    column-gap: 18px;
+    row-gap: 28px;
+  }
+  /* cùng độ ưu tiên với luật đặt chỗ từng thẻ ở trên (.is-l[data-row]…) để thắng được nó */
+  .kim-cm-board > .kim-cm-card.is-l[data-row],
+  .kim-cm-board > .kim-cm-card.is-r[data-row] {
+    grid-area: auto;
+  }
+  .kim-cm-board > .kim-cm-hub {
+    grid-area: auto;
+    grid-column: 1 / -1;
+    order: -1;
+    margin-bottom: 4px;
+  }
+  .kim-cm-wires {
+    display: none;
+  }
+  .kim-cm-emb {
+    max-width: 190px;
+  }
+  .kim-cm-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kim-cm-label {
+    margin: 10px 10px 0;
+    padding: 12px 18px;
+  }
+  .kim-cm-label svg {
+    width: 30px;
+    height: 30px;
+  }
+  .kim-cm-label b {
+    font-size: 18px;
+  }
+  .kim-cm-tech ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 6px;
+  }
+  .kim-cm-tech li + li {
+    border-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .kim-cm-path ol {
+    flex-direction: column;
+    gap: 34px;
+    padding-top: 30px;
+  }
+  /* mũi tên quay xuống */
+  .kim-cm-path li + li::before {
+    left: 50%;
+    top: -29px;
+    translate: -50% 0;
+    rotate: 90deg;
+  }
+}
+@media (max-width: 640px) {
+  .kim-cm-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kim-cm-ruler {
+    display: none;
+  }
+  .kim-cm-sub {
+    padding: 7px 16px;
+  }
+  .kim-cm-emb {
+    max-width: 150px;
+  }
+  .kim-cm-pill {
+    font-size: 18px;
+  }
+  .kim-cm-roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kim-cm-tech ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
