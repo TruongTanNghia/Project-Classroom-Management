@@ -380,7 +380,7 @@ Chúc em học tốt! 💪`;
     reply = `👥 DANH SÁCH HỌC VIÊN (${students.length})\n`;
     students.forEach((s: any, i: number) => {
       const n = unpaidOf(s.id);
-      const st = s.status === "Active" ? "Đang học" : s.status === "At risk" ? "Cần chú ý" : "Bảo lưu";
+      const st = s.status === "Active" ? "Đang học" : s.status === "At risk" ? "Cần chú ý" : s.status === "Graduated" ? "Đã tốt nghiệp" : "Bảo lưu";
       reply += `\n${i + 1}. ${s.name} — ${st}${n > 0 ? ` · nợ ${n} buổi` : ""}`;
     });
   } else if (q === "kt" || q.includes("kiem tra") || q === "audit" || q.includes("suc khoe")) {

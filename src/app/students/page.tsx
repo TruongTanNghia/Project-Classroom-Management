@@ -1,18 +1,23 @@
 "use client";
 
-import { ChevronDown, Download, Filter, Pencil, Plus } from "lucide-react";
+import { ChevronDown, Download, Filter, GraduationCap, Pencil, Plus } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { dicts, statusLabels } from "@/lib/i18n";
-import { attendanceStat, tuitionProgress } from "@/lib/derived";
-import type { Student } from "@/lib/types";
+import {
+  attendanceStat, lessonCount, lessonReached, lessonTitle, missedLessons, studentCourses, tuitionProgress,
+} from "@/lib/derived";
+import type { AttRecord, Course, Session, Student } from "@/lib/types";
 import { Avatar, Page, PageHeader } from "@/components/ui/bits";
 
-const GRID = "32px 1fr 160px 160px 130px 40px";
+// Học viên · Lộ trình · Chuyên cần · Học phí · Trạng thái · sửa
+const GRID = "32px minmax(180px,1fr) 230px 150px 150px 140px 40px";
 
 export default function StudentsPage() {
   const lang = useApp((s) => s.lang);
   const students = useApp((s) => s.students);
   const attRecords = useApp((s) => s.attRecords);
+  const courses = useApp((s) => s.courses);
+  const sessions = useApp((s) => s.sessions);
   const filter = useApp((s) => s.filter);
   const setFilter = useApp((s) => s.setFilter);
   const openModal = useApp((s) => s.openModal);
@@ -38,16 +43,18 @@ export default function StudentsPage() {
     );
 
   const statusClass = (st: string) =>
-    st === "Active" ? "pill-success" : st === "At risk" ? "pill-danger" : "pill-neutral";
+    st === "Active" ? "pill-success" : st === "At risk" ? "pill-danger" : st === "Graduated" ? "pill-accent" : "pill-neutral";
 
   const filterLabels: Record<string, string> = vi
-    ? { All: "Tất cả", Active: "Đang học", "At risk": "Rủi ro", Inactive: "Nghỉ học" }
-    : { All: "All", Active: "Active", "At risk": "At risk", Inactive: "Inactive" };
+    ? { All: "Tất cả", Active: "Đang học", "At risk": "Rủi ro", Inactive: "Nghỉ học", Graduated: "Đã tốt nghiệp" }
+    : { All: "All", Active: "Active", "At risk": "At risk", Inactive: "Inactive", Graduated: "Graduated" };
+  const countOf = (f: string) => (f === "All" ? students.length : students.filter((s) => s.status === f).length);
 
   const activeCount = students.filter((s) => s.status === "Active").length;
+  const gradCount = students.filter((s) => s.status === "Graduated").length;
   const subtitle = vi
-    ? `${students.length} học viên · ${activeCount} đang học`
-    : `${students.length} students · ${activeCount} active`;
+    ? `${students.length} học viên · ${activeCount} đang học` + (gradCount ? ` · ${gradCount} đã tốt nghiệp` : "")
+    : `${students.length} students · ${activeCount} active` + (gradCount ? ` · ${gradCount} graduated` : "");
   const showing = vi
     ? `Hiển thị ${filtered.length} / ${students.length} học viên`
     : `Showing ${filtered.length} of ${students.length} students`;
@@ -78,18 +85,22 @@ export default function StudentsPage() {
             borderBottom: "1px solid var(--hairline)",
           }}
         >
-          {["All", "Active", "At risk", "Inactive"].map((f) => (
+          {["All", "Active", "At risk", "Inactive", "Graduated"].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               style={{
                 border: "none", cursor: "pointer", fontSize: 12.5, fontWeight: 500,
-                padding: "6px 12px", borderRadius: 8,
+                padding: "6px 12px", borderRadius: 8, display: "inline-flex", alignItems: "center", gap: 6,
                 background: filter === f ? "var(--accent-tint)" : "transparent",
                 color: filter === f ? "var(--accent)" : "var(--text-2)",
               }}
             >
+              {f === "Graduated" && <GraduationCap size={14} strokeWidth={2} />}
               {filterLabels[f]}
+              {f === "Graduated" && countOf(f) > 0 && (
+                <span style={{ fontSize: 11, opacity: 0.75 }}>{countOf(f)}</span>
+              )}
             </button>
           ))}
           <div style={{ flex: 1 }} />
@@ -103,9 +114,10 @@ export default function StudentsPage() {
           </button>
         </div>
 
-        <div className="table-head trow" style={{ gridTemplateColumns: GRID, padding: "9px 20px" }}>
+        <div className="table-head trow" style={{ gridTemplateColumns: GRID, padding: "9px 20px", minWidth: 900 }}>
           <input type="checkbox" style={{ width: 15, height: 15, accentColor: "#5E5CE6" }} />
           <span>{t.colStudent}</span>
+          <span>{vi ? "Lộ trình" : "Roadmap"}</span>
           <span>{t.colAttendance}</span>
           <span>{t.colFee}</span>
           <span>{t.colStatus}</span>
@@ -115,11 +127,12 @@ export default function StudentsPage() {
         {filtered.map((s, i) => {
           const att = attendanceStat(s, attRecords);
           const fee = tuitionProgress(s, attRecords);
+          const myCourses = studentCourses(s, sessions, courses);
           return (
             <div
               key={s.id}
               className="list-row trow"
-              style={{ gridTemplateColumns: GRID, padding: "11px 20px" }}
+              style={{ gridTemplateColumns: GRID, padding: "11px 20px", minWidth: 900 }}
               onClick={() => openDetail(s.id)}
             >
               <input
@@ -134,6 +147,7 @@ export default function StudentsPage() {
                   <div style={{ fontSize: 12, color: "var(--text-2)" }}>{s.email}</div>
                 </div>
               </div>
+              <RoadmapCell st={s} myCourses={myCourses} vi={vi} sessions={sessions} attRecords={attRecords} />
               <div>
                 <div className="progress-track" style={{ width: "100%", maxWidth: 110, height: 4, marginBottom: 5 }}>
                   <div
@@ -185,7 +199,13 @@ export default function StudentsPage() {
                 </div>
               </div>
               <span>
-                <span className={"pill " + statusClass(s.status)}>{statusLabels[lang][s.status]}</span>
+                <span
+                  className={"pill " + statusClass(s.status)}
+                  style={s.status === "Graduated" ? { display: "inline-flex", alignItems: "center", gap: 5 } : undefined}
+                >
+                  {s.status === "Graduated" && <GraduationCap size={13} strokeWidth={2.2} />}
+                  {statusLabels[lang][s.status]}
+                </span>
               </span>
               <button
                 className="ghost-icon-btn"
@@ -217,5 +237,68 @@ export default function StudentsPage() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** Ô "Lộ trình": khoá đầu tiên của học viên — đã học tới bài mấy / tổng số bài, tên bài,
+    cảnh báo bài bị lỡ. Học nhiều khoá thì ghi thêm "+N khoá" (xem đủ trong hồ sơ học viên). */
+function RoadmapCell({
+  st, myCourses, vi, sessions, attRecords,
+}: {
+  st: Student;
+  myCourses: Course[];
+  vi: boolean;
+  sessions: Session[];
+  attRecords: AttRecord[];
+}) {
+  if (!myCourses.length)
+    return <span style={{ fontSize: 12, color: "var(--text-3)" }}>{vi ? "Chưa xếp khoá" : "No course"}</span>;
+  // ưu tiên khoá đã có tiến độ, đi xa nhất theo tỉ lệ
+  const ranked = myCourses
+    .map((c) => ({ c, n: lessonReached(st, c), total: lessonCount(c) }))
+    .sort((a, b) => (b.total ? b.n / b.total : 0) - (a.total ? a.n / a.total : 0));
+  const { c, n, total } = ranked[0];
+  const title = lessonTitle(c, n);
+  const missed = missedLessons(st, c, sessions, attRecords);
+  const done = total > 0 && n >= total;
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div
+        style={{
+          fontSize: 11.5, color: "var(--text-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+        }}
+        title={c.name}
+      >
+        {c.name}
+        {myCourses.length > 1 && (
+          <span style={{ color: "var(--text-3)" }}> · +{myCourses.length - 1} {vi ? "khoá" : "more"}</span>
+        )}
+      </div>
+      <div className="progress-track" style={{ width: "100%", maxWidth: 170, height: 4, margin: "5px 0" }}>
+        <div
+          className="progress-fill"
+          style={{
+            width: (total ? Math.min(100, (n / total) * 100) : 0) + "%",
+            background: done ? "var(--success-2)" : "var(--accent-strong)",
+          }}
+        />
+      </div>
+      <div
+        style={{ fontSize: 12, color: "var(--body-c)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+        title={title || undefined}
+      >
+        {!total
+          ? vi ? "Khoá chưa có lộ trình" : "No roadmap yet"
+          : n === 0
+            ? vi ? `Chưa học · ${total} bài` : `Not started · ${total}`
+            : (vi ? `Bài ${n}/${total}` : `Lesson ${n}/${total}`) + (title ? " · " + title : "")}
+      </div>
+      {missed.length > 0 && (
+        <div style={{ fontSize: 11.5, color: "var(--warn)", fontWeight: 600 }}>
+          {vi ? "Lỡ bài " : "Missed "}
+          {missed.join(", ")}
+        </div>
+      )}
+    </div>
   );
 }

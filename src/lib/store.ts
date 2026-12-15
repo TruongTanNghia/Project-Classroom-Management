@@ -6,7 +6,7 @@ import type {
 } from "./types";
 import { seedCourses, seedSessions, seedStudents, seedThreads, seedZalo } from "./seed";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
-import { buildTuitionMessage, unpaidSessions } from "./derived";
+import { buildTuitionMessage, courseForSession, lessonCount, suggestLesson, unpaidSessions } from "./derived";
 import type { Lang } from "./i18n";
 
 export interface FormState {
@@ -23,6 +23,7 @@ export interface FormState {
   totalSessions?: string;
   image?: string;
   html?: string;
+  lessons?: string; // lộ trình: mỗi dòng một bài
   token?: string;
   chatId?: string;
   content?: string;
@@ -56,6 +57,7 @@ interface AppState {
   attendId: number | null; // id buổi đang điểm danh (popup riêng)
   attendDate: string; // ngày đang điểm danh (YYYY-MM-DD)
   attendDraft: Record<number, boolean>;
+  attendLesson: number | null; // buổi đang điểm danh dạy bài mấy (null = không ghi)
   detailId: number | null; // id học viên đang xem chi tiết
   attRecords: AttRecord[]; // nhật ký điểm danh theo ngày
   seq: number;
@@ -88,7 +90,10 @@ interface AppState {
   openAttend: (sessionId: number) => void;
   setAttendDate: (date: string) => void;
   toggleAttend: (studentId: number) => void;
+  setAttendLesson: (lesson: number | null) => void;
   saveAttend: () => void;
+  /** Đặt tay "đã học tới bài mấy" của một học viên trong một khoá (0 = chưa học). */
+  setProgress: (studentId: number, courseId: number, lesson: number) => void;
   closeAttend: () => void;
   openDetail: (studentId: number) => void;
   closeDetail: () => void;
@@ -175,6 +180,9 @@ const courseToRow = (c: Course) => ({
   schedule: c.schedule ?? "", price: c.price ?? "", html_content: c.html ?? "",
   total_sessions: c.totalSessions ?? 0, image: c.image ?? "",
   students: c.students, avg: c.avg, progress: c.progress,
+  // Chỉ gửi khi có lộ trình → khoá chưa đụng tới lộ trình vẫn lưu được dù DB chưa chạy
+  // migration_graduated_progress.sql.
+  ...(c.lessons !== undefined ? { lessons: c.lessons } : {}),
 });
 
 const TABLE: Record<EntityKind, string> = {
@@ -215,11 +223,13 @@ async function loadFromSupabase() {
       attendance: r.attendance ?? undefined, gpa: r.gpa || undefined,
       status: r.status, cycle: r.cycle || 10, fee: r.fee || undefined,
       payments: paysByStudent.get(r.id) || [],
+      progress: r.progress && typeof r.progress === "object" ? r.progress : undefined,
     })),
     courses: (courses.data || []).map((r: any): Course => ({
       id: r.id, subject: r.subject, name: r.name, teacher: r.teacher,
       schedule: r.schedule, price: r.price || undefined, html: r.html_content || undefined,
       totalSessions: r.total_sessions ?? undefined, image: r.image || undefined,
+      lessons: Array.isArray(r.lessons) && r.lessons.length ? r.lessons.map(String) : undefined,
       students: r.students, avg: r.avg, progress: r.progress,
     })),
     sessions: (sessions.data || []).map((r: any): Session => ({
@@ -241,7 +251,7 @@ async function loadFromSupabase() {
       ? []
       : (attend.data || []).map((r: any): AttRecord => ({
           id: r.id, sessionId: r.session_id, studentId: r.student_id, date: r.date,
-          present: r.present, paid: Boolean(r.paid),
+          present: r.present, paid: Boolean(r.paid), lesson: r.lesson ?? undefined,
         })),
   };
   // Nối tiếp bộ đếm ID theo ID lớn nhất đã có → tránh trùng khi tạo mới
@@ -276,6 +286,35 @@ async function loadMsgStats(): Promise<MsgStats | null> {
   return { total: rows.length, ok, byKind };
 }
 
+/** Bài mặc định khi mở điểm danh: bài đã ghi cho (buổi, ngày) đó, chưa có thì gợi ý bài tiếp theo. */
+function lessonFor(sessionId: number, date: string): number | null {
+  const { sessions, courses, students, attRecords } = useApp.getState();
+  const saved = attRecords.find((r) => r.sessionId === sessionId && r.date === date && r.lesson);
+  if (saved?.lesson) return saved.lesson;
+  const s = sessions.find((x) => x.id === sessionId);
+  return s ? suggestLesson(s, courses, students) : null;
+}
+
+/** Nâng "đã học tới bài" của các học viên lên `lesson` (chỉ tăng, không giảm). */
+async function bumpProgress(studentIds: number[], courseId: number, lesson: number) {
+  const key = String(courseId);
+  const changed: { id: number; progress: Record<string, number> }[] = [];
+  const next = useApp.getState().students.map((st) => {
+    if (!studentIds.includes(st.id) || (st.progress?.[key] || 0) >= lesson) return st;
+    const progress = { ...(st.progress || {}), [key]: lesson };
+    changed.push({ id: st.id, progress });
+    return { ...st, progress };
+  });
+  if (!changed.length) return;
+  useApp.setState({ students: next });
+  const supa = sb();
+  if (!supa) return;
+  const res = await Promise.all(
+    changed.map((c) => supa.from("students").update({ progress: c.progress }).eq("id", c.id))
+  );
+  reportSync(res.find((r) => r.error)?.error ?? null);
+}
+
 export const useApp = create<AppState>((set, get) => ({
   hydrated: false,
   lastSync: null,
@@ -291,6 +330,7 @@ export const useApp = create<AppState>((set, get) => ({
   attendId: null,
   attendDate: todayISO(),
   attendDraft: {},
+  attendLesson: null,
   detailId: null,
   attRecords: [],
   seq: 100,
@@ -428,6 +468,9 @@ export const useApp = create<AppState>((set, get) => ({
       // Giữ file cũ khi sửa mà không tải mới (=== undefined)
       ...(F.html !== undefined ? { html: F.html } : {}),
       ...(F.image !== undefined ? { image: F.image } : {}),
+      ...(F.lessons !== undefined
+        ? { lessons: F.lessons.split("\n").map((x) => x.replace(/^\s*(bài|buổi)?\s*\d+\s*[.:)\-–—]\s*/i, "").trim()).filter(Boolean) }
+        : {}),
     };
     if (m.mode === "edit" && m.id != null) {
       const next = courses.map((r) => (r.id === m.id ? { ...r, ...rec } : r));
@@ -537,7 +580,7 @@ export const useApp = create<AppState>((set, get) => ({
     get().attRecords
       .filter((r) => r.sessionId === sessionId && r.date === date)
       .forEach((r) => (draft[r.studentId] = r.present));
-    set({ attendId: sessionId, attendDate: date, attendDraft: draft });
+    set({ attendId: sessionId, attendDate: date, attendDraft: draft, attendLesson: lessonFor(sessionId, date) });
   },
   setAttendDate: (date) => {
     const { attendId } = get();
@@ -546,40 +589,67 @@ export const useApp = create<AppState>((set, get) => ({
       get().attRecords
         .filter((r) => r.sessionId === attendId && r.date === date)
         .forEach((r) => (draft[r.studentId] = r.present));
-    set({ attendDate: date, attendDraft: draft });
+    set({ attendDate: date, attendDraft: draft, attendLesson: attendId != null ? lessonFor(attendId, date) : null });
   },
+  setAttendLesson: (attendLesson) => set({ attendLesson }),
   toggleAttend: (studentId) => {
     const d = { ...get().attendDraft };
     d[studentId] = !d[studentId];
     set({ attendDraft: d });
   },
   saveAttend: () => {
-    const { attendId, attendDate, attendDraft, sessions, attRecords } = get();
+    const { attendId, attendDate, attendDraft, attendLesson, sessions, courses, attRecords } = get();
     if (attendId == null || !attendDate) return;
     const s = sessions.find((x) => x.id === attendId);
     if (!s) return;
+    // Buổi thuộc khoá có lộ trình → ghi luôn "hôm nay dạy bài mấy" (kể cả null để xoá)
+    const course = courseForSession(s, courses);
+    const withLesson = Boolean(course && lessonCount(course));
     // Mỗi học viên của buổi → 1 dòng present true/false cho ngày này
     const rows = (s.studentIds || []).map((sid) => ({
       session_id: attendId, student_id: sid, date: attendDate, present: Boolean(attendDraft[sid]),
+      ...(withLesson ? { lesson: attendLesson } : {}),
     }));
     // Cập nhật local: bỏ record cũ của (buổi, ngày) rồi thêm mới
     const kept = attRecords.filter((r) => !(r.sessionId === attendId && r.date === attendDate));
     const localNew: AttRecord[] = rows.map((r) => ({
       sessionId: r.session_id, studentId: r.student_id, date: r.date, present: r.present,
+      lesson: withLesson ? attendLesson ?? undefined : undefined,
     }));
     const prev = attRecords;
-    set({ attRecords: [...kept, ...localNew], attendId: null, attendDraft: {} });
+    set({ attRecords: [...kept, ...localNew], attendId: null, attendDraft: {}, attendLesson: null });
+    // Bạn có mặt → tiến độ khoá lên tới bài vừa dạy (không lùi nếu hôm nay ôn bài cũ).
+    // Chỉ chạy SAU khi điểm danh lưu thành công.
+    const presentIds = rows.filter((r) => r.present).map((r) => r.student_id);
+    const bump = () =>
+      course && withLesson && attendLesson ? bumpProgress(presentIds, course.id, attendLesson) : Promise.resolve();
     const vi = get().lang !== "en";
     const supa = sb();
     if (!supa || !rows.length) {
+      bump();
       get().showToast(vi ? "Đã lưu điểm danh ✓" : "Attendance saved ✓");
       return;
     }
     // Chờ ghi xong mới báo. Lỗi thì HOÀN TÁC để không báo "đã lưu" giả.
     (async () => {
-      const { error } = await supa
+      let { error } = await supa
         .from("attendance_records")
         .upsert(rows, { onConflict: "session_id,student_id,date" });
+      if (error && withLesson && /lesson/i.test(error.message || "")) {
+        // DB chưa có cột lesson (chưa chạy migration_graduated_progress.sql) → vẫn lưu điểm danh
+        const plain = rows.map((r) => ({ session_id: r.session_id, student_id: r.student_id, date: r.date, present: r.present }));
+        ({ error } = await supa.from("attendance_records").upsert(plain, { onConflict: "session_id,student_id,date" }));
+        if (!error) {
+          get().showToast(
+            vi
+              ? "Đã lưu điểm danh ✓ — nhưng CHƯA lưu được bài học: cần chạy migration_graduated_progress.sql trên Supabase."
+              : "Attendance saved, lesson not saved: run migration_graduated_progress.sql.",
+            9000
+          );
+          get().refreshData();
+          return;
+        }
+      }
       if (error) {
         set({ attRecords: prev });
         console.error("[attendance] ghi thất bại:", error);
@@ -591,11 +661,22 @@ export const useApp = create<AppState>((set, get) => ({
         );
         return;
       }
+      await bump();
       get().showToast(vi ? "Đã lưu điểm danh ✓" : "Attendance saved ✓");
       get().refreshData(); // lấy lại từ DB để màn hình luôn khớp dữ liệu thật
     })();
   },
-  closeAttend: () => set({ attendId: null, attendDraft: {} }),
+  closeAttend: () => set({ attendId: null, attendDraft: {}, attendLesson: null }),
+
+  setProgress: (studentId, courseId, lesson) => {
+    const st = get().students.find((x) => x.id === studentId);
+    if (!st) return;
+    const progress = { ...(st.progress || {}) };
+    if (lesson > 0) progress[String(courseId)] = lesson;
+    else delete progress[String(courseId)];
+    set({ students: get().students.map((x) => (x.id === studentId ? { ...x, progress } : x)) });
+    sb()?.from("students").update({ progress }).eq("id", studentId).then(({ error }) => reportSync(error));
+  },
 
   openDetail: (studentId) => set({ detailId: studentId }),
   closeDetail: () => set({ detailId: null }),

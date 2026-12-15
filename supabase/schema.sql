@@ -13,7 +13,8 @@ create table if not exists students (
   homeroom text default '',
   attendance int,
   gpa text default '',
-  status text not null default 'Active' check (status in ('Active', 'At risk', 'Inactive')),
+  status text not null default 'Active' check (status in ('Active', 'At risk', 'Inactive', 'Graduated')),
+  progress jsonb not null default '{}'::jsonb, -- lộ trình: {"<id khoá>": bài đã học tới}
   cycle int not null default 10,
   fee text default '',
   created_at timestamptz not null default now()
@@ -38,6 +39,7 @@ create table if not exists courses (
   html_content text default '',          -- tài liệu HTML của khóa học
   total_sessions int not null default 0, -- số buổi của chương trình khóa học
   image text default '',                 -- ảnh bìa khóa học (data URL đã nén)
+  lessons jsonb not null default '[]'::jsonb, -- lộ trình: tên từng bài theo thứ tự
   students int not null default 0,
   avg text not null default '—',
   progress int not null default 0,

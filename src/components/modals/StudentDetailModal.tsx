@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, Check, Pencil, Receipt, Send, ShieldCheck, X } from "lucide-react";
+import { CalendarPlus, Check, GraduationCap, Pencil, Receipt, Route, Send, ShieldCheck, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { dayMeta, dicts, statusLabels } from "@/lib/i18n";
-import { CA_SLOTS, presentCount, paidSessions, studentHistory, tuitionProgress } from "@/lib/derived";
+import {
+  CA_SLOTS, courseForSession, lessonCount, lessonReached, lessonTitle, missedLessons, presentCount, paidSessions,
+  studentCourses, studentHistory, tuitionProgress,
+} from "@/lib/derived";
 
 function localTodayISO() {
   const d = new Date();
@@ -19,6 +22,8 @@ export default function StudentDetailModal() {
   const openModal = useApp((s) => s.openModal);
   const students = useApp((s) => s.students);
   const sessions = useApp((s) => s.sessions);
+  const courses = useApp((s) => s.courses);
+  const setProgress = useApp((s) => s.setProgress);
   const attRecords = useApp((s) => s.attRecords);
   const markAttendance = useApp((s) => s.markAttendance);
   const removeAttendance = useApp((s) => s.removeAttendance);
@@ -43,7 +48,17 @@ export default function StudentDetailModal() {
   // buổi đang chọn để điểm danh bù (mặc định buổi đầu nếu chưa chọn hợp lệ)
   const effBuSession = buSession && mySessions.some((s) => s.id === buSession) ? buSession : mySessions[0]?.id || "";
   const statusClass =
-    st.status === "Active" ? "pill-success" : st.status === "At risk" ? "pill-danger" : "pill-neutral";
+    st.status === "Active" ? "pill-success" : st.status === "At risk" ? "pill-danger"
+    : st.status === "Graduated" ? "pill-accent" : "pill-neutral";
+  const myCourses = studentCourses(st, sessions, courses);
+  // "Bài 5" cho dòng lịch sử điểm danh có ghi bài
+  const lessonLabel = (sessionId: number, lesson?: number) => {
+    if (!lesson) return "";
+    const s = sessions.find((x) => x.id === sessionId);
+    const c = s ? courseForSession(s, courses) : undefined;
+    const name = c ? lessonTitle(c, lesson) : "";
+    return (vi ? "Bài " : "Lesson ") + lesson + (name ? " · " + name : "");
+  };
 
   const dayName = (d: number) => dayMeta[lang][d]?.day || "";
   const caName = (slot: string) => {
@@ -90,7 +105,10 @@ export default function StudentDetailModal() {
           <div style={{ flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em" }}>{st.name}</span>
-              <span className={"pill " + statusClass}>{statusLabels[lang][st.status]}</span>
+              <span className={"pill " + statusClass} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                {st.status === "Graduated" && <GraduationCap size={13} strokeWidth={2.2} />}
+                {statusLabels[lang][st.status]}
+              </span>
             </div>
             <div style={{ fontSize: 13, color: "var(--text-2)", marginTop: 2 }}>
               {st.email || ""}
@@ -147,6 +165,104 @@ export default function StudentDetailModal() {
                 <ShieldCheck size={14} strokeWidth={2.2} />
                 {vi ? "Gửi thử cho Thầy" : "Test to admin"}
               </button>
+            </div>
+          )}
+
+          {/* Lộ trình học: mỗi khoá một dải ô bài; bấm ô để đặt "đã học tới bài này" */}
+          {myCourses.length > 0 && (
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 600, marginBottom: 8 }}>
+                <Route size={15} strokeWidth={2} color="var(--accent)" />
+                {vi ? "Lộ trình học" : "Roadmap"}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {myCourses.map((c) => {
+                  const total = lessonCount(c);
+                  const n = lessonReached(st, c);
+                  const missed = missedLessons(st, c, sessions, attRecords);
+                  const next = total && n < total ? n + 1 : 0;
+                  return (
+                    <div
+                      key={c.id}
+                      style={{
+                        background: "var(--sidebar)", border: "1px solid var(--subtle)", borderRadius: 10, padding: "12px 14px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 600, flex: 1, minWidth: 0 }}>{c.name}</span>
+                        <span className="tnum" style={{ fontSize: 12.5, fontWeight: 600, color: n && n >= total ? "var(--success)" : "var(--accent)" }}>
+                          {total ? (vi ? `Bài ${n}/${total}` : `${n}/${total}`) : vi ? "Chưa có lộ trình" : "No roadmap"}
+                        </span>
+                      </div>
+                      {total > 0 && (
+                        <>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 9 }}>
+                            {Array.from({ length: total }, (_, i) => i + 1).map((k) => {
+                              const done = k <= n;
+                              const isMissed = missed.includes(k);
+                              const isNext = k === next;
+                              return (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  onClick={() => setProgress(st.id, c.id, k === n ? k - 1 : k)}
+                                  title={
+                                    (vi ? "Bài " : "Lesson ") + k + (lessonTitle(c, k) ? " · " + lessonTitle(c, k) : "") +
+                                    (isMissed ? (vi ? " — vắng hôm dạy bài này" : " — missed") : "")
+                                  }
+                                  aria-label={(vi ? "Đặt đã học tới bài " : "Set reached lesson ") + k}
+                                  className="tnum"
+                                  style={{
+                                    width: 26, height: 24, borderRadius: 6, cursor: "pointer", fontSize: 11, fontWeight: 600,
+                                    padding: 0,
+                                    border:
+                                      "1px " + (isNext ? "dashed " : "solid ") +
+                                      (isMissed ? "var(--warn)" : done ? "var(--accent-strong)" : isNext ? "var(--accent)" : "var(--border)"),
+                                    background: isMissed ? "var(--warn-tint)" : done ? "var(--accent-strong)" : "var(--surface)",
+                                    color: isMissed ? "var(--warn)" : done ? "#fff" : isNext ? "var(--accent)" : "var(--text-3)",
+                                  }}
+                                >
+                                  {k}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: "var(--body-c)", marginTop: 8, lineHeight: 1.5 }}>
+                            {n > 0 && (
+                              <div>
+                                <span style={{ color: "var(--text-3)" }}>{vi ? "Đã học tới: " : "Reached: "}</span>
+                                {(vi ? "Bài " : "Lesson ") + n}
+                                {lessonTitle(c, n) ? " · " + lessonTitle(c, n) : ""}
+                              </div>
+                            )}
+                            {next > 0 ? (
+                              <div>
+                                <span style={{ color: "var(--text-3)" }}>{vi ? "Buổi tới: " : "Next: "}</span>
+                                <b style={{ fontWeight: 600 }}>{(vi ? "Bài " : "Lesson ") + next}</b>
+                                {lessonTitle(c, next) ? " · " + lessonTitle(c, next) : ""}
+                              </div>
+                            ) : (
+                              <div style={{ color: "var(--success)", fontWeight: 600 }}>
+                                {vi ? "Đã học hết lộ trình khoá này 🎓" : "Course roadmap completed 🎓"}
+                              </div>
+                            )}
+                            {missed.length > 0 && (
+                              <div style={{ color: "var(--warn)", fontWeight: 600 }}>
+                                {vi ? `Vắng bài ${missed.join(", ")} — nên học bù` : `Missed lesson ${missed.join(", ")}`}
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 6 }}>
+                {vi
+                  ? "Tự cập nhật khi điểm danh có chọn bài. Bấm vào ô số để sửa tay; bấm lại đúng ô đang đứng để lùi một bài."
+                  : "Updates from attendance. Click a number to set it by hand; click the current one to step back."}
+              </div>
             </div>
           )}
 
@@ -342,7 +458,14 @@ export default function StudentDetailModal() {
                       {r.present ? <Check size={13} strokeWidth={3} color="#fff" /> : <X size={13} strokeWidth={3} color="#fff" />}
                     </span>
                     <span className="tnum" style={{ fontWeight: 600 }}>{fmtDate(r.date)}</span>
-                    <span style={{ color: "var(--text-2)" }}>{sessName(r.sessionId)}</span>
+                    <span style={{ color: "var(--text-2)", minWidth: 0 }}>
+                      {sessName(r.sessionId)}
+                      {r.lesson ? (
+                        <span style={{ display: "block", fontSize: 11.5, color: "var(--text-3)" }}>
+                          {lessonLabel(r.sessionId, r.lesson)}
+                        </span>
+                      ) : null}
+                    </span>
                     {r.present && (
                       <span
                         style={{

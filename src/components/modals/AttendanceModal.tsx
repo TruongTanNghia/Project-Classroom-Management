@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, CircleCheck, X } from "lucide-react";
+import { BookOpen, Check, CircleCheck, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { dicts } from "@/lib/i18n";
-import { CA_SLOTS } from "@/lib/derived";
+import { CA_SLOTS, courseForSession, lessonCount, lessonReached, lessonTitle } from "@/lib/derived";
 
 // Popup điểm danh gọn: chỉ danh sách học viên của buổi, tick có mặt, bấm Lưu.
 export default function AttendanceModal() {
@@ -13,6 +13,9 @@ export default function AttendanceModal() {
   const draft = useApp((s) => s.attendDraft);
   const sessions = useApp((s) => s.sessions);
   const students = useApp((s) => s.students);
+  const courses = useApp((s) => s.courses);
+  const attendLesson = useApp((s) => s.attendLesson);
+  const setAttendLesson = useApp((s) => s.setAttendLesson);
   const setAttendDate = useApp((s) => s.setAttendDate);
   const toggleAttend = useApp((s) => s.toggleAttend);
   const saveAttend = useApp((s) => s.saveAttend);
@@ -28,6 +31,8 @@ export default function AttendanceModal() {
   const present = ids.filter((id) => draft[id]).length;
   const caIdx = CA_SLOTS.indexOf(session.t);
   const caLabel = (caIdx >= 0 ? (vi ? "Ca " : "Slot ") + (caIdx + 1) + " · " : "") + session.t;
+  const course = courseForSession(session, courses);
+  const total = course ? lessonCount(course) : 0;
 
   return (
     <div
@@ -89,6 +94,42 @@ export default function AttendanceModal() {
           />
         </div>
 
+        {/* Buổi này dạy bài nào → các bạn có mặt được tính là đã học tới bài đó */}
+        {course && total > 0 && (
+          <div style={{ padding: "12px 24px 0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span
+                style={{
+                  fontSize: 13, fontWeight: 500, color: "var(--body-c)", minWidth: 72,
+                  display: "inline-flex", alignItems: "center", gap: 5,
+                }}
+              >
+                <BookOpen size={14} strokeWidth={2} color="var(--accent)" />
+                {vi ? "Bài học" : "Lesson"}
+              </span>
+              <select
+                className="input"
+                value={attendLesson ?? ""}
+                onChange={(e) => setAttendLesson(e.target.value ? Number(e.target.value) : null)}
+                style={{ flex: 1, minWidth: 0, cursor: "pointer" }}
+              >
+                <option value="">{vi ? "— Không ghi bài —" : "— No lesson —"}</option>
+                {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {(vi ? "Bài " : "Lesson ") + n}
+                    {lessonTitle(course, n) ? " · " + lessonTitle(course, n) : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 6, paddingLeft: 82 }}>
+              {vi
+                ? "Đã chọn sẵn bài tiếp theo. Bạn nào có mặt sẽ được ghi là đã học tới bài này."
+                : "Next lesson is preselected. Present students move up to this lesson."}
+            </div>
+          </div>
+        )}
+
         {/* Danh sách học viên */}
         <div style={{ padding: "12px 24px 16px", overflowY: "auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           {ids.length === 0 && (
@@ -121,6 +162,13 @@ export default function AttendanceModal() {
                 </span>
                 <span style={{ flex: 1, fontSize: 14, fontWeight: 500, color: "var(--text)" }}>
                   {st?.name || "?"}
+                  {course && total > 0 && st && (
+                    <span style={{ display: "block", fontSize: 11.5, fontWeight: 400, color: "var(--text-3)" }}>
+                      {lessonReached(st, course)
+                        ? (vi ? "Đã học tới bài " : "Reached lesson ") + lessonReached(st, course) + "/" + total
+                        : vi ? "Chưa học bài nào" : "Not started"}
+                    </span>
+                  )}
                 </span>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: on ? "var(--success)" : "var(--text-3)" }}>
                   {on ? (vi ? "Có mặt" : "Present") : (vi ? "Vắng" : "Absent")}

@@ -1,4 +1,4 @@
-export type StudentStatus = "Active" | "At risk" | "Inactive";
+export type StudentStatus = "Active" | "At risk" | "Inactive" | "Graduated";
 export type ZaloStatus = "Connected" | "Pending" | "Not linked";
 export type Subject = "Math" | "Science" | "English" | "History" | "Arts" | "CS";
 
@@ -29,6 +29,8 @@ export interface Student {
   cycle: number; // sessions per payment cycle
   fee?: string; // tuition per cycle, free text
   payments: Payment[];
+  /** Lộ trình: id khoá học → đã học tới bài mấy (1 = bài đầu). */
+  progress?: Record<string, number>;
 }
 
 export interface Course {
@@ -41,6 +43,7 @@ export interface Course {
   totalSessions?: number; // số buổi của chương trình khóa học
   image?: string; // ảnh bìa (data URL đã nén)
   html?: string; // nội dung file HTML tài liệu khóa học
+  lessons?: string[]; // lộ trình: tên từng bài, theo thứ tự
   students: number;
   avg: string;
   progress: number;
@@ -85,6 +88,7 @@ export interface AttRecord {
   date: string; // YYYY-MM-DD
   present: boolean;
   paid?: boolean; // đã được gom vào một phiếu thu học phí chưa
+  lesson?: number; // buổi hôm đó dạy bài mấy (1 = bài đầu)
 }
 
 export interface ZaloAuto {

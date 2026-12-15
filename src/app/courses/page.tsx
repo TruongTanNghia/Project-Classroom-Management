@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, ExternalLink, FileCode, Pencil, Plus } from "lucide-react";
+import { BookOpen, ExternalLink, FileCode, Pencil, Plus, Route } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { dicts } from "@/lib/i18n";
+import { courseForSession, lessonCount, lessonReached } from "@/lib/derived";
 import type { Course } from "@/lib/types";
 import { Page, PageHeader } from "@/components/ui/bits";
 
@@ -17,6 +18,8 @@ function fmtPrice(p?: string) {
 export default function CoursesPage() {
   const lang = useApp((s) => s.lang);
   const courses = useApp((s) => s.courses);
+  const students = useApp((s) => s.students);
+  const sessions = useApp((s) => s.sessions);
   const openModal = useApp((s) => s.openModal);
   const t = dicts[lang];
   const vi = lang !== "en";
@@ -67,6 +70,16 @@ export default function CoursesPage() {
       <div data-stagger="true" className="g3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
         {courses.map((c) => {
           const clickable = Boolean(c.html);
+          const total = lessonCount(c);
+          // Học viên của khoá (có trong lịch, hoặc đã có tiến độ) — xa nhất đứng trước
+          const learners = students
+            .filter(
+              (st) =>
+                st.status !== "Graduated" &&
+                (lessonReached(st, c) > 0 ||
+                  sessions.some((s) => (s.studentIds || []).includes(st.id) && courseForSession(s, [c])))
+            )
+            .sort((a, b) => lessonReached(b, c) - lessonReached(a, c));
           return (
             <div
               key={c.id}
@@ -123,6 +136,37 @@ export default function CoursesPage() {
                     {c.totalSessions ? " · " + c.totalSessions + (vi ? " buổi" : " sessions") : ""}
                   </div>
                 </div>
+                <div style={{ fontSize: 12.5, color: c.lessons?.length ? "var(--body-c)" : "var(--text-3)", display: "flex", alignItems: "center", gap: 6 }}>
+                  <Route size={14} strokeWidth={2} color={c.lessons?.length ? "var(--accent)" : "var(--text-3)"} />
+                  {c.lessons?.length
+                    ? vi ? `Lộ trình ${c.lessons.length} bài` : `${c.lessons.length}-lesson roadmap`
+                    : vi ? "Chưa nhập tên bài — bấm ✎ để thêm" : "No lesson titles — edit to add"}
+                </div>
+                {learners.length > 0 && total > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {learners.slice(0, 8).map((st) => {
+                      const n = lessonReached(st, c);
+                      return (
+                        <span
+                          key={st.id}
+                          title={st.name}
+                          style={{
+                            fontSize: 11.5, borderRadius: 99, padding: "2px 9px", whiteSpace: "nowrap",
+                            border: "1px solid var(--border)", background: "var(--sidebar)", color: "var(--text-2)",
+                          }}
+                        >
+                          {st.name.trim().split(/\s+/).pop()}
+                          <b className="tnum" style={{ marginLeft: 5, fontWeight: 600, color: n ? "var(--accent)" : "var(--text-3)" }}>
+                            {n ? (vi ? "bài " : "L") + n : vi ? "chưa học" : "—"}
+                          </b>
+                        </span>
+                      );
+                    })}
+                    {learners.length > 8 && (
+                      <span style={{ fontSize: 11.5, color: "var(--text-3)", padding: "2px 4px" }}>+{learners.length - 8}</span>
+                    )}
+                  </div>
+                )}
                 <div
                   style={{
                     marginTop: "auto", paddingTop: 10, borderTop: "1px solid var(--hairline)",

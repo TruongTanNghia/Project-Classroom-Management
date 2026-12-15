@@ -135,6 +135,7 @@ const vi = {
   sActive: "Đang học",
   sAtRisk: "Rủi ro",
   sInactive: "Bảo lưu",
+  sGraduated: "Đã tốt nghiệp",
   cancel: "Huỷ",
   saveCreate: "Tạo học viên",
   saveUpdate: "Lưu thay đổi",
@@ -335,6 +336,7 @@ const en: typeof vi = {
   sActive: "Active",
   sAtRisk: "At risk",
   sInactive: "On hold",
+  sGraduated: "Graduated",
   cancel: "Cancel",
   saveCreate: "Create student",
   saveUpdate: "Save changes",
@@ -463,8 +465,8 @@ export const navLabels: Record<Lang, Record<string, string>> = {
 };
 
 export const statusLabels: Record<Lang, Record<string, string>> = {
-  vi: { Active: "Đang học", "At risk": "Rủi ro", Inactive: "Bảo lưu" },
-  en: { Active: "Active", "At risk": "At risk", Inactive: "On hold" },
+  vi: { Active: "Đang học", "At risk": "Rủi ro", Inactive: "Bảo lưu", Graduated: "Đã tốt nghiệp" },
+  en: { Active: "Active", "At risk": "At risk", Inactive: "On hold", Graduated: "Graduated" },
 };
 
 export const zaloStatusLabels: Record<Lang, Record<string, string>> = {

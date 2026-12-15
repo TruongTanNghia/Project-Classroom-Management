@@ -5,7 +5,7 @@
 // Buổi CHƯA thu (unpaid) = present && !paid → đây chính là số buổi đang nợ.
 // unpaid ≥ cycle → đến kỳ thu học phí. Thu tiền = gom hết buổi chưa thu vào 1
 // phiếu rồi đánh dấu paid → bộ đếm tự về 0 cho kỳ mới (không cần xoá điểm danh).
-import type { AttRecord, Session, Student } from "./types";
+import type { AttRecord, Course, Session, Student } from "./types";
 
 export const parseAmt = (a: string | undefined) =>
   parseInt(String(a ?? "").replace(/[^0-9]/g, ""), 10) || 0;
@@ -241,4 +241,70 @@ export const CA_SLOTS = [
 
 export function slotTimes(sessions: Session[]) {
   return CA_SLOTS.concat(sessions.map((b) => b.t).filter((x) => !CA_SLOTS.includes(x)));
+}
+
+/* ---------------- Lộ trình từng môn ----------------
+   Buổi học (Session) gắn với khoá học qua TÊN (form xếp lịch chọn tên khoá).
+   students.progress[idKhoá] = bài đã học tới; attendance_records.lesson = buổi đó dạy bài mấy. */
+
+const norm = (s: string) => s.trim().toLowerCase();
+
+/** Khoá học của một buổi trong thời khoá biểu (khớp theo tên). */
+export function courseForSession(s: Session, courses: Course[]) {
+  return courses.find((c) => norm(c.name) === norm(s.n));
+}
+
+/** Số bài của khoá: theo danh sách bài, chưa có thì theo số buổi của khoá. */
+export function lessonCount(c: Course) {
+  return c.lessons?.length || c.totalSessions || 0;
+}
+
+/** Tên bài thứ n (1 = bài đầu); khoá chưa nhập tên bài thì rỗng. */
+export function lessonTitle(c: Course, n: number) {
+  return (n >= 1 && c.lessons?.[n - 1]) || "";
+}
+
+/** Bài học viên đã học tới trong khoá (0 = chưa học bài nào). */
+export function lessonReached(st: Student, c: Course) {
+  return st.progress?.[String(c.id)] || 0;
+}
+
+/** Các khoá học viên đang theo: có trong lịch, hoặc đã có tiến độ (vd đã tốt nghiệp, lịch đã xoá). */
+export function studentCourses(st: Student, sessions: Session[], courses: Course[]) {
+  const ids = new Set<number>();
+  sessions
+    .filter((s) => (s.studentIds || []).includes(st.id))
+    .forEach((s) => {
+      const c = courseForSession(s, courses);
+      if (c) ids.add(c.id);
+    });
+  Object.keys(st.progress || {}).forEach((k) => {
+    if ((st.progress?.[k] || 0) > 0 && courses.some((c) => c.id === Number(k))) ids.add(Number(k));
+  });
+  return courses.filter((c) => ids.has(c.id));
+}
+
+/** Bài bị lỡ: hôm dạy bài đó học viên vắng, và chưa có buổi nào có mặt học lại bài đó. */
+export function missedLessons(st: Student, c: Course, sessions: Session[], records: AttRecord[]) {
+  const ids = new Set(sessions.filter((s) => norm(s.n) === norm(c.name)).map((s) => s.id));
+  const mine = records.filter((r) => r.studentId === st.id && ids.has(r.sessionId) && r.lesson);
+  const learned = new Set(mine.filter((r) => r.present).map((r) => r.lesson));
+  const missed = new Set<number>();
+  mine.forEach((r) => {
+    if (!r.present && r.lesson && !learned.has(r.lesson)) missed.add(r.lesson);
+  });
+  return [...missed].sort((a, b) => a - b);
+}
+
+/** Gợi ý bài cho một buổi: bài sau bài xa nhất mà các bạn trong buổi đã học (không vượt số bài). */
+export function suggestLesson(s: Session, courses: Course[], students: Student[]) {
+  const c = courseForSession(s, courses);
+  if (!c) return null;
+  const total = lessonCount(c);
+  if (!total) return null;
+  const reached = Math.max(
+    0,
+    ...students.filter((st) => (s.studentIds || []).includes(st.id)).map((st) => lessonReached(st, c))
+  );
+  return Math.min(reached + 1, total);
 }

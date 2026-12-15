@@ -89,6 +89,7 @@ export default function StudentModal() {
             ["Active", t.sActive],
             ["At risk", t.sAtRisk],
             ["Inactive", t.sInactive],
+            ["Graduated", t.sGraduated],
           ].map(([v, l]) => ({
             label: l,
             on: form.status === v,

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { BookOpen, Check, FileCode, ImagePlus, X } from "lucide-react";
+import { BookOpen, Check, FileCode, ImagePlus, Route, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { dicts } from "@/lib/i18n";
+import { guessSyllabus, SYLLABI } from "@/lib/syllabi";
 import ModalShell, { Field } from "./ModalShell";
 
 // Nén ảnh về tối đa 900px, JPEG chất lượng 0.82 → data URL nhẹ để lưu DB
@@ -52,6 +53,14 @@ export default function CourseModal() {
   const hasHtml = form.html !== undefined ? Boolean(form.html) : Boolean(existing?.html);
   // Ảnh bìa đang hiển thị (từ ảnh vừa chọn hoặc dữ liệu cũ)
   const coverImg = form.image !== undefined ? form.image : existing?.image || "";
+  // Lộ trình đang hiển thị: chữ đang gõ, hoặc danh sách bài đã lưu
+  const lessonsText = form.lessons !== undefined ? form.lessons : (existing?.lessons || []).join("\n");
+  const lessonsN = lessonsText.split("\n").filter((x) => x.trim()).length;
+  const guess = !lessonsN && form.name ? guessSyllabus(form.name) : undefined;
+  const applySyllabus = (key: string) => {
+    const sy = SYLLABI.find((x) => x.key === key);
+    if (sy) setForm({ lessons: sy.lessons.join("\n") });
+  };
 
   const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -165,6 +174,50 @@ export default function CourseModal() {
           placeholder={vi ? "VD: 24 buổi" : "e.g. 24"}
           inputMode="numeric"
         />
+      </Field>
+
+      <Field label={vi ? `Lộ trình — mỗi dòng một bài${lessonsN ? ` (${lessonsN} bài)` : ""}` : `Roadmap — one lesson per line${lessonsN ? ` (${lessonsN})` : ""}`}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          {guess && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => applySyllabus(guess.key)}
+              style={{ padding: "6px 11px", fontSize: 12.5, borderColor: "var(--accent)", color: "var(--accent)" }}
+            >
+              <Route size={14} strokeWidth={2} />
+              {vi
+                ? `Dùng giáo trình "${guess.name}" (${guess.lessons.length} bài)`
+                : `Use "${guess.name}" (${guess.lessons.length})`}
+            </button>
+          )}
+          <select
+            className="input"
+            value=""
+            onChange={(e) => e.target.value && applySyllabus(e.target.value)}
+            style={{ flex: "1 1 200px", cursor: "pointer", fontSize: 13 }}
+          >
+            <option value="">{vi ? "Lấy từ giáo trình có sẵn…" : "Fill from a curriculum…"}</option>
+            {SYLLABI.map((sy) => (
+              <option key={sy.key} value={sy.key}>
+                {sy.name} · {sy.lessons.length} {vi ? "bài" : "lessons"}
+              </option>
+            ))}
+          </select>
+        </div>
+        <textarea
+          className="input"
+          value={lessonsText}
+          onChange={(e) => setForm({ lessons: e.target.value })}
+          rows={Math.min(10, Math.max(4, lessonsN + 1))}
+          placeholder={vi ? "Môi trường & Python cơ bản\nĐiều kiện, vòng lặp & hàm\n…" : "Lesson 1 title\nLesson 2 title\n…"}
+          style={{ resize: "vertical", lineHeight: 1.55, fontSize: 13, fontFamily: "inherit" }}
+        />
+        <span style={{ fontSize: 11.5, color: "var(--text-3)" }}>
+          {vi
+            ? "Dòng 1 là Bài 1. Lúc điểm danh, Thầy chọn buổi đó dạy bài nào để biết từng bạn đã học tới đâu."
+            : "Line 1 is lesson 1. Pick the lesson when taking attendance to track each student."}
+        </span>
       </Field>
 
       <Field label={vi ? "Tài liệu khóa học (file HTML)" : "Course document (HTML file)"}>
