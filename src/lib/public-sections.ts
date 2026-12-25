@@ -22,7 +22,7 @@
    Trùng tên với đường dẫn của khu quản trị (như /courses) không sao: hai khu chia nhau theo
    tên miền, không bao giờ gặp nhau. */
 
-export const PUBLIC_SECTIONS = ["path", "roadmap", "projects", "solutions", "process", "courses", "journey", "quotes", "contact"] as const;
+export const PUBLIC_SECTIONS = ["courses", "roadmap", "path", "projects", "solutions", "process", "journey", "quotes", "contact"] as const;
 export type PublicSection = (typeof PUBLIC_SECTIONS)[number];
 
 export type PublicTarget = { section: PublicSection; course?: string; node?: string; project?: string };

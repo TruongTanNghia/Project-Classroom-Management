@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- các trang công khai nằm sau middleware rewrite, xem chú thích KimSiteNav */
 import KimControls from "./KimControls";
 import KimFx from "./KimFx";
-import KimPageIcon from "./KimPageIcon";
 import KimRouter from "./KimRouter";
 import { tx, type KimLang } from "./i18n-kim";
 import { HOME_NAV, PAGES, pad2, type PageKey } from "./site";
 import KimContact from "./gen/KimContact";
 import KimLead from "./KimLead";
 import KimEnqCta from "./KimEnqCta";
+import KimTrack from "./KimTrack";
 
 /* Khung chung của mọi trang công khai: cụm nút ngôn ngữ/giao diện, thanh mục lục, nội dung
    của trang, và chân trang là khối Liên hệ (anh Nghĩa dặn: trang nào cũng có).
@@ -36,7 +36,9 @@ export default function KimShell({ lang, dark, jewel, current, children }: Props
       <div className="kim-root">
         <nav className="kim-nav kim-site-nav" aria-label={x(["Các trang", "Pages"])}>
           <a className="kim-site-home" href="/" aria-label={x(HOME_NAV)} aria-current={current === null ? "page" : undefined}>
-            <KimPageIcon k="home" />
+            {/* logo kênh AIhoclaptrinh (bản nhỏ của public/uploads/Logo.jpeg) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="kim-site-logo" src="/kim/logo.webp" alt="" width={30} height={30} />
           </a>
           {links.map((l) =>
             l.key === "contact" ? (
@@ -44,7 +46,7 @@ export default function KimShell({ lang, dark, jewel, current, children }: Props
                 {l.label}
               </a>
             ) : (
-              <a href={l.href} key={l.key} aria-current={current === l.key ? "page" : undefined}>
+              <a className={l.key === "courses" ? "is-hot" : undefined} href={l.href} key={l.key} aria-current={current === l.key ? "page" : undefined}>
                 {l.label}
               </a>
             )
@@ -59,9 +61,11 @@ export default function KimShell({ lang, dark, jewel, current, children }: Props
           <KimContact lang={lang} />
           <KimLead lang={lang} />
           <KimEnqCta lang={lang} />
+          <KimTrack lang={lang} />
           <div className="kim-foot-bar">
             <a className="kim-foot-brand" href="/">
-              <KimPageIcon k="home" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="kim-site-logo" src="/kim/logo.webp" alt="AIhoclaptrinh" width={40} height={40} loading="lazy" />
               <span>
                 <b>Trương Tấn Nghĩa</b>
                 <small>Co-Founder · AIhoclaptrinh</small>

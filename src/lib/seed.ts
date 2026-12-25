@@ -1,6 +1,6 @@
 // Seed data ported verbatim from the design prototype — used in demo mode
 // (no Supabase env vars) and mirrored in supabase/schema.sql.
-import type { Course, Session, Student, Thread, ZaloLink } from "./types";
+import type { Course, Session, Student, Thread, ZaloLink, Lead } from "./types";
 
 export const seedStudents: Student[] = [
   {
@@ -93,4 +93,18 @@ export const seedThreads: Thread[] = [
   { id: 3, from: "Rachel Park", role: "English dept.", subject: "AP Literature enrollment list", preview: "Here is the final list of 12 candidates the AI flagged, with my notes on each. I disagree on two of them…", time: "3 h", unread: false },
   { id: 4, from: "District Office", role: "Announcement", subject: "Fall term reporting deadlines", preview: "Reminder: attendance and grade exports for the state report are due August 29. The new template is…", time: "Yesterday", unread: false },
   { id: 5, from: "Kenji Sato", role: "CS · Grade 10", subject: "Lab 2 equipment request", preview: "Half of the keyboards in Lab 2 are failing. Requesting 12 replacements before the new term starts…", time: "Yesterday", unread: false },
+];
+
+/** Chỉ dùng ở chế độ dữ liệu mẫu (chưa kết nối Supabase): hai yêu cầu MẪU để xem giao diện hộp thư. */
+export const seedLeads: Lead[] = [
+  {
+    id: 2, createdAt: "2026-12-25T03:55:35Z", name: "Khách mẫu A", phone: "0900000001", need: "Học khoá AI",
+    course: "Học máy", message: "Em là sinh viên năm 3, muốn học AI để đi thực tập.", page: "/courses", source: "tiktok",
+    status: "new", note: "",
+  },
+  {
+    id: 1, createdAt: "2026-12-24T10:12:00Z", name: "Khách mẫu B", phone: "0900000002", need: "Làm dự án / phần mềm AI",
+    course: "", message: "Công ty cần làm phần mềm đếm sản phẩm qua camera.", page: "/projects", source: "facebook.com",
+    status: "contacted", note: "",
+  },
 ];

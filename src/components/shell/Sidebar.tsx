@@ -4,27 +4,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bot, BookOpen, Calendar, CreditCard, House, LogOut, Mail, Settings, Sparkles,
-  UserRound, Users,
+  Bot, BookOpen, Calendar, ChartColumn, CreditCard, House, LogOut, Mail, Settings, Sparkles, Users,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { dicts, navLabels } from "@/lib/i18n";
 
-const workspaceNav = [
-  { key: "about", href: "/about", Icon: UserRound },
+// "Giới thiệu" và "Trợ lý AI" đã bỏ khỏi menu (anh Nghĩa dặn 25/12/2026: trang giới thiệu đã có
+// ở aihoclaptrinh.com). Thay vào đó là "Truy cập": số liệu người xem trang web công khai.
+type BadgeKey = "students" | "courses" | "leads";
+const workspaceNav: { key: string; href: string; Icon: typeof House; badgeKey?: BadgeKey }[] = [
+  { key: "traffic", href: "/traffic", Icon: ChartColumn },
   { key: "dashboard", href: "/dashboard", Icon: House },
   { key: "students", href: "/students", Icon: Users, badgeKey: "students" as const },
   { key: "courses", href: "/courses", Icon: BookOpen, badgeKey: "courses" as const },
   // { key: "insights", href: "/insights", Icon: Sparkles }, // tạm ẩn Phân tích AI
   { key: "schedule", href: "/schedule", Icon: Calendar },
-  { key: "chat", href: "/chat", Icon: Sparkles },
 ];
 
-const manageNav = [
+const manageNav: { key: string; href: string; Icon: typeof House; badgeKey?: BadgeKey }[] = [
   { key: "zalobot", href: "/zalobot", Icon: Bot },
   { key: "billing", href: "/tuition", Icon: CreditCard },
-  { key: "messages", href: "/messages", Icon: Mail },
+  { key: "messages", href: "/messages", Icon: Mail, badgeKey: "leads" },
   { key: "settings", href: "/settings", Icon: Settings },
 ];
 
@@ -35,12 +36,13 @@ export default function Sidebar() {
   const setMenuOpen = useApp((s) => s.setMenuOpen);
   const studentCount = useApp((s) => s.students.length);
   const courseCount = useApp((s) => s.courses.length);
+  const newLeads = useApp((s) => (s.leads || []).filter((l) => l.status === "new").length);
   const t = dicts[lang];
   const labels = navLabels[lang];
-  const badgeFor = (k?: "students" | "courses") =>
-    k === "students" ? studentCount : k === "courses" ? courseCount : 0;
+  const badgeFor = (k?: BadgeKey) =>
+    k === "students" ? studentCount : k === "courses" ? courseCount : k === "leads" ? newLeads : 0;
 
-  const navItem = (n: { key: string; href: string; Icon: typeof House; badgeKey?: "students" | "courses" }) => {
+  const navItem = (n: { key: string; href: string; Icon: typeof House; badgeKey?: BadgeKey }) => {
     const active = pathname === n.href || (n.href === "/dashboard" && pathname === "/");
     const badge = badgeFor(n.badgeKey);
     return (
@@ -60,7 +62,9 @@ export default function Sidebar() {
         {n.badgeKey && badge > 0 && (
           <span
             style={{
-              background: "var(--badge)", color: "var(--text-2)", fontSize: 11,
+              // yêu cầu mới của khách: badge màu nhấn cho dễ thấy
+              background: n.badgeKey === "leads" ? "var(--accent)" : "var(--badge)",
+              color: n.badgeKey === "leads" ? "#fff" : "var(--text-2)", fontSize: 11,
               fontWeight: 600, padding: "1px 7px", borderRadius: 99,
             }}
           >

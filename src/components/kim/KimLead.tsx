@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { COURSES } from "./courses-data";
 import { tx, type KimLang, type L } from "./i18n-kim";
+import { visitSource } from "./visit-source";
 
 const NEEDS: readonly (readonly [key: string, label: L])[] = [
   ["hoc", ["Học khoá AI", "Take an AI course"]],
@@ -22,8 +23,6 @@ const ERR: Record<string, L> = {
   rate: ["Bạn gửi hơi nhiều lần rồi, đợi vài phút rồi thử lại nhé.", "Too many tries, please wait a few minutes."],
 };
 
-const SRC_KEY = "aihlt-lead-src";
-
 export default function KimLead({ lang }: { lang: KimLang }) {
   const x = (l: L) => tx(lang, l);
   const shownAt = useRef(0);
@@ -33,22 +32,7 @@ export default function KimLead({ lang }: { lang: KimLang }) {
 
   useEffect(() => {
     shownAt.current = Date.now();
-    // Nhớ khách đến từ đâu (lần đầu vào trang trong phiên): ?utm_source=…, trang giới thiệu, hoặc gõ thẳng
-    try {
-      if (!sessionStorage.getItem(SRC_KEY)) {
-        const q = new URLSearchParams(location.search).get("utm_source");
-        let ref = "";
-        try {
-          const h = document.referrer ? new URL(document.referrer).hostname : "";
-          if (h && !h.endsWith("aihoclaptrinh.com") && !h.endsWith("localhost")) ref = h.replace(/^www\./, "");
-        } catch {
-          /* referrer hỏng */
-        }
-        sessionStorage.setItem(SRC_KEY, (q || ref || "direct").slice(0, 60));
-      }
-    } catch {
-      /* chặn sessionStorage */
-    }
+    visitSource(); // nhớ khách đến từ đâu ngay lần vào trang đầu tiên của phiên
   }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -61,12 +45,7 @@ export default function KimLead({ lang }: { lang: KimLang }) {
     if (!need) return setErr(x(ERR.need));
     setErr("");
     setState("sending");
-    let source = "";
-    try {
-      source = sessionStorage.getItem(SRC_KEY) || "";
-    } catch {
-      /* bỏ qua */
-    }
+    const { source } = visitSource();
     try {
       const res = await fetch("/api/lead", {
         method: "POST",

@@ -22,9 +22,9 @@ export default function DashboardPage() {
   const atRiskStudents = students.filter((s) => s.status === "At risk");
   const activeCount = students.filter((s) => s.status === "Active").length;
   const onHoldCount = students.filter((s) => s.status === "Inactive").length; // "Inactive" hiển thị là Bảo lưu
-  // Thu nhập dự kiến = tổng học phí 1 kỳ của học viên chưa bảo lưu
+  // Thu nhập dự kiến = tổng học phí 1 kỳ của học viên còn học (không tính bảo lưu, đã tốt nghiệp)
   const projectedIncome = students
-    .filter((s) => s.status !== "Inactive")
+    .filter((s) => s.status !== "Inactive" && s.status !== "Graduated")
     .reduce((sum, s) => sum + parseAmt(s.fee), 0);
   const attPcts = students
     .map((s) => attendanceStat(s, attRecords).pct)

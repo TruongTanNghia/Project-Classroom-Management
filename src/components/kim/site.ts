@@ -24,16 +24,16 @@ export type PageMeta = {
 
 export const PAGES: readonly PageMeta[] = [
   {
-    key: "path",
-    nav: ["Lộ trình", "Learning path"],
-    title: ["Lộ trình", "Learning path"],
+    key: "courses",
+    nav: ["Khoá học", "Courses"],
+    title: ["Khoá học", "Courses"],
     lead: [
-      "Tám mảng AI học theo đúng thứ tự: vững nền tảng trước, rồi đi sâu, rồi đưa AI ra đời thực.",
-      "Eight areas of AI in the right order: solid foundations first, then depth, then AI out in the real world.",
+      "Mỗi bước của lộ trình là một khoá. Buổi nào cũng có thực hành, học phí tính theo buổi.",
+      "Each step of the learning path is a course. Every session includes hands-on work; tuition is charged per session.",
     ],
     stats: [
-      ["8", ["mảng AI", "areas of AI"]],
-      ["3", ["chặng học", "stages"]],
+      ["9", ["khoá học", "courses"]],
+      ["300k", ["mỗi buổi, thấp nhất", "per session, from"]],
     ],
   },
   {
@@ -48,6 +48,19 @@ export const PAGES: readonly PageMeta[] = [
       ["18", ["tháng", "months"]],
       ["29", ["ô kỹ năng", "skills"]],
       ["7", ["dự án", "projects"]],
+    ],
+  },
+  {
+    key: "path",
+    nav: ["Lộ trình", "Learning path"],
+    title: ["Lộ trình", "Learning path"],
+    lead: [
+      "Tám mảng AI học theo đúng thứ tự: vững nền tảng trước, rồi đi sâu, rồi đưa AI ra đời thực.",
+      "Eight areas of AI in the right order: solid foundations first, then depth, then AI out in the real world.",
+    ],
+    stats: [
+      ["8", ["mảng AI", "areas of AI"]],
+      ["3", ["chặng học", "stages"]],
     ],
   },
   {
@@ -82,15 +95,6 @@ export const PAGES: readonly PageMeta[] = [
       "Hear the problem out first, build what it actually needs, then stay alongside once the system is running.",
     ],
     stats: [["3", ["bước", "steps"]]],
-  },
-  {
-    key: "courses",
-    nav: ["Khoá học", "Courses"],
-    title: ["Khoá học", "Courses"],
-    lead: [
-      "Mỗi bước của lộ trình là một khoá. Buổi nào cũng có thực hành, học phí tính theo buổi.",
-      "Each step of the learning path is a course. Every session includes hands-on work; tuition is charged per session.",
-    ],
   },
   {
     key: "journey",

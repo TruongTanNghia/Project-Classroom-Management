@@ -2,9 +2,9 @@
 
 import { create } from "zustand";
 import type {
-  AttRecord, Course, EntityKind, ModalState, Payment, Session, Student, Thread, ZaloAuto, ZaloLink,
+  AttRecord, Course, EntityKind, Lead, LeadStatus, ModalState, Payment, Session, Student, Thread, ZaloAuto, ZaloLink,
 } from "./types";
-import { seedCourses, seedSessions, seedStudents, seedThreads, seedZalo } from "./seed";
+import { seedCourses, seedLeads, seedSessions, seedStudents, seedThreads, seedZalo } from "./seed";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { buildTuitionMessage, courseForSession, lessonCount, suggestLesson, unpaidSessions } from "./derived";
 import type { Lang } from "./i18n";
@@ -66,6 +66,8 @@ interface AppState {
   sessions: Session[];
   zalo: ZaloLink[];
   threads: Thread[];
+  /** Yêu cầu khách gửi từ web (bảng leads). null = bảng chưa có (chưa chạy migration). */
+  leads: Lead[] | null;
   zaloAuto: ZaloAuto;
   adminChatId: string; // Chat ID Zalo của Thầy (admin) — nhận thông báo mọi buổi
 
@@ -73,6 +75,7 @@ interface AppState {
   /** Tải lại toàn bộ dữ liệu từ Supabase (nguồn sự thật). */
   refreshData: (silent?: boolean) => Promise<void>;
   setAdminChatId: (chatId: string) => void;
+  setLeadStatus: (id: number, status: LeadStatus) => void;
   setLang: (lang: Lang) => void;
   toggleDark: () => void;
   setMenuOpen: (open: boolean) => void;
@@ -196,7 +199,7 @@ const TABLE: Record<EntityKind, string> = {
 async function loadFromSupabase() {
   const supa = sb();
   if (!supa) return null;
-  const [students, payments, courses, sessions, zalo, threads, settings, attend] = await Promise.all([
+  const [students, payments, courses, sessions, zalo, threads, settings, attend, leads] = await Promise.all([
     supa.from("students").select("*").order("id"),
     supa.from("payments").select("*").order("id"),
     supa.from("courses").select("*").order("id"),
@@ -205,6 +208,7 @@ async function loadFromSupabase() {
     supa.from("threads").select("*").order("id"),
     supa.from("app_settings").select("*"),
     supa.from("attendance_records").select("*"),
+    supa.from("leads").select("*").order("created_at", { ascending: false }).limit(500),
   ]);
   const err = students.error || payments.error || courses.error || sessions.error || zalo.error || threads.error || settings.error;
   if (err) throw err;
@@ -247,6 +251,13 @@ async function loadFromSupabase() {
     zaloAuto: ((settings.data || []).find((r: any) => r.key === "zaloAuto")?.value as ZaloAuto) ||
       { attend: true, grades: true, tuition: true, risk: false },
     adminChatId: ((settings.data || []).find((r: any) => r.key === "adminZalo")?.value?.chatId as string) || "",
+    leads: leads.error
+      ? null // bảng chưa có → trang Tin nhắn nhắc chạy migration_leads_traffic.sql
+      : (leads.data || []).map((r: any): Lead => ({
+          id: r.id, createdAt: r.created_at, name: r.name, phone: r.phone, need: r.need || "",
+          course: r.course || "", message: r.message || "", page: r.page || "", source: r.source || "",
+          status: r.status || "new", note: r.note || "",
+        })),
     attRecords: attend.error
       ? []
       : (attend.data || []).map((r: any): AttRecord => ({
@@ -339,12 +350,23 @@ export const useApp = create<AppState>((set, get) => ({
   sessions: seedSessions,
   zalo: seedZalo,
   threads: seedThreads,
+  leads: seedLeads,
   zaloAuto: { attend: true, grades: true, tuition: true, risk: false },
   adminChatId: "",
 
   setAdminChatId: (chatId) => {
     set({ adminChatId: chatId });
     sb()?.from("app_settings").upsert({ key: "adminZalo", value: { chatId } }).then(({ error }) => reportSync(error));
+  },
+
+  setLeadStatus: (id, status) => {
+    const prev = get().leads;
+    if (!prev) return;
+    set({ leads: prev.map((l) => (l.id === id ? { ...l, status } : l)) });
+    sb()?.from("leads").update({ status }).eq("id", id).then(({ error }) => {
+      if (error) set({ leads: prev });
+      reportSync(error);
+    });
   },
 
   hydrate: () => {
@@ -356,7 +378,7 @@ export const useApp = create<AppState>((set, get) => ({
     if (isSupabaseConfigured) {
       // Đã kết nối Supabase → KHÔNG hiện data mẫu (tránh hiểu lầm "mất data").
       // Xoá seed về trống; chỉ hiện dữ liệu thật khi tải xong.
-      set({ students: [], courses: [], sessions: [], zalo: [], threads: [], attRecords: [] });
+      set({ students: [], courses: [], sessions: [], zalo: [], threads: [], attRecords: [], leads: [] });
       loadFromSupabase()
         .then((data) => {
           if (data) set({ ...data, lastSync: Date.now() });

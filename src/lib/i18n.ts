@@ -419,6 +419,7 @@ export const screenTitles: Record<Lang, Record<string, string>> = {
     settings: "Cài đặt",
     zalobot: "Zalo Bot",
     about: "Giới thiệu",
+    traffic: "Truy cập web",
   },
   en: {
     dashboard: "Overview",
@@ -432,12 +433,14 @@ export const screenTitles: Record<Lang, Record<string, string>> = {
     settings: "Settings",
     zalobot: "Zalo Bot",
     about: "About",
+    traffic: "Web traffic",
   },
 };
 
 export const navLabels: Record<Lang, Record<string, string>> = {
   vi: {
     about: "Giới thiệu",
+    traffic: "Truy cập",
     dashboard: "Bảng điều khiển",
     students: "Học viên",
     courses: "Khóa học",
@@ -451,6 +454,7 @@ export const navLabels: Record<Lang, Record<string, string>> = {
   },
   en: {
     about: "About",
+    traffic: "Traffic",
     dashboard: "Dashboard",
     students: "Students",
     courses: "Courses",

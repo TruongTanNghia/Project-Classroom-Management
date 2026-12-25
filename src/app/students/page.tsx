@@ -168,6 +168,12 @@ export default function StudentsPage() {
                     : vi ? "Chưa có dữ liệu" : "No data"}
                 </span>
               </div>
+              {s.status === "Graduated" ? (
+                <div style={{ fontSize: 12, color: "var(--text-3)" }}>
+                  {vi ? "Không thu nữa" : "No more fees"}
+                  <div style={{ fontSize: 11.5 }}>{vi ? "đã tốt nghiệp" : "graduated"}</div>
+                </div>
+              ) : (
               <div>
                 <div className="progress-track" style={{ width: "100%", maxWidth: 110, height: 4, marginBottom: 5 }}>
                   <div
@@ -198,6 +204,7 @@ export default function StudentsPage() {
                       : fee.remain + " left"}
                 </div>
               </div>
+              )}
               <span>
                 <span
                   className={"pill " + statusClass(s.status)}

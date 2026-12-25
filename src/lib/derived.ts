@@ -42,8 +42,13 @@ export function paidSessions(student: Student) {
   return (student.payments || []).reduce((a, p) => a + (p.sessions || 0), 0);
 }
 
-/** Các buổi ĐÃ HỌC nhưng CHƯA gom vào phiếu thu nào (= đang nợ). */
+/** Học viên còn thu học phí không. Đã tốt nghiệp thì thôi thu (anh Nghĩa dặn 25/12/2026). */
+export const isBillable = (student: Student) => student.status !== "Graduated";
+
+/** Các buổi ĐÃ HỌC nhưng CHƯA gom vào phiếu thu nào (= đang nợ).
+    Học viên đã tốt nghiệp không còn nợ: không nhắc, không vào danh sách tới kỳ thu. */
 export function unpaidRecords(student: Student, records: AttRecord[]) {
+  if (!isBillable(student)) return [];
   return records.filter((r) => r.studentId === student.id && r.present && !r.paid);
 }
 

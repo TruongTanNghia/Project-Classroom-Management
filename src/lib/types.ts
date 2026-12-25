@@ -105,3 +105,19 @@ export interface ModalState {
   kind: EntityKind;
   id?: number;
 }
+
+/** Yêu cầu khách gửi từ mẫu "Đăng ký tư vấn" trên aihoclaptrinh.com (bảng leads). */
+export type LeadStatus = "new" | "contacted" | "done" | "spam";
+export interface Lead {
+  id: number;
+  createdAt: string; // ISO
+  name: string;
+  phone: string;
+  need: string;
+  course: string;
+  message: string;
+  page: string;
+  source: string;
+  status: LeadStatus;
+  note: string;
+}

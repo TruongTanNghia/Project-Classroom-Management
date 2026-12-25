@@ -101,7 +101,7 @@ export function KimExplore({ lang }: { lang: KimLang }) {
       <ul className="kim-explore-grid">
         {PAGES.map((p, i) => (
           <li key={p.key} style={{ "--i": i } as React.CSSProperties}>
-            <a className="kim-exp-card" href={"/" + p.key}>
+            <a className={"kim-exp-card" + (p.key === "courses" ? " is-hot" : "")} href={"/" + p.key}>
               <span className="kim-exp-top">
                 <span className="kim-exp-medal" aria-hidden="true">
                   <KimPageIcon k={p.key} />
@@ -109,6 +109,7 @@ export function KimExplore({ lang }: { lang: KimLang }) {
                 <span className="kim-exp-no">{pad2(i + 1)}</span>
               </span>
               <b>{x(p.title)}</b>
+              {p.key === "courses" && <span className="kim-exp-chip">{x(["Đang mở đăng ký", "Open for sign-up"])}</span>}
               <span className="kim-exp-lead">{x(p.lead)}</span>
               {p.stats && p.stats.length > 0 && (
                 <span className="kim-exp-stat">

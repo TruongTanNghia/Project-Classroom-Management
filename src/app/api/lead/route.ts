@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 
 import { COURSES } from "@/components/kim/courses-data";
+import { fromOurSite, serviceSupabase } from "@/lib/server-supa";
 
 /* Mẫu "Đăng ký tư vấn" ở chân mọi trang công khai → gửi về Zalo bot của Thầy.
  *
@@ -10,6 +10,7 @@ import { COURSES } from "@/components/kim/courses-data";
  *   • ô bẫy `website` (người không thấy, bot hay điền) và thời gian điền tối thiểu;
  *   • giới hạn số lần gửi theo IP và chặn gửi trùng một số trong vài phút;
  *   • KHÔNG nhận chat_id hay token từ trình duyệt: chỉ gửi tới Zalo của Thầy.
+ * Mỗi yêu cầu được lưu vào bảng `leads` (hộp thư khách ở khu quản trị) rồi mới báo Zalo.
  * Chat ID của Thầy đọc từ app_settings.adminZalo (cần SUPABASE_SERVICE_ROLE_KEY vì RLS),
  * hoặc biến ADMIN_ZALO_CHAT_ID. LEAD_DRY_RUN=1: không gửi thật, trả lại nội dung tin (để thử trên máy). */
 
@@ -47,29 +48,15 @@ const fail = (error: string, status = 400) => NextResponse.json({ ok: false, err
 
 async function adminChatId() {
   if (process.env.ADMIN_ZALO_CHAT_ID) return process.env.ADMIN_ZALO_CHAT_ID;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return "";
-  const supa = createClient(url, key, { auth: { persistSession: false } });
+  const supa = serviceSupabase();
+  if (!supa) return "";
   const { data } = await supa.from("app_settings").select("value").eq("key", "adminZalo").maybeSingle();
   return ((data?.value as { chatId?: string } | null)?.chatId || "").trim();
 }
 
 export async function POST(request: Request) {
   // Chỉ nhận từ chính trang của mình (trình duyệt luôn gửi Origin với POST fetch)
-  const origin = request.headers.get("origin") || "";
-  let originHost = "";
-  try {
-    originHost = new URL(origin).hostname;
-  } catch {
-    /* thiếu hoặc hỏng Origin */
-  }
-  const okOrigin =
-    originHost === "aihoclaptrinh.com" ||
-    originHost === "www.aihoclaptrinh.com" ||
-    (process.env.NODE_ENV !== "production" && /(^|\.)localhost$/.test(originHost)) ||
-    (process.env.LEAD_DRY_RUN === "1" && /(^|\.)localhost$|^www\.aihoclaptrinh\.com$/.test(originHost));
-  if (!okOrigin) return fail("origin", 403);
+  if (!fromOurSite(request)) return fail("origin", 403);
 
   let body: Record<string, unknown>;
   try {
@@ -116,6 +103,7 @@ export async function POST(request: Request) {
     ...(message ? ["• Lời nhắn: " + message] : []),
     "• Gửi từ trang: " + (page || "/") + (source ? " · nguồn: " + source : ""),
     "• Lúc: " + when,
+    "👉 Hộp thư khách: https://admin.aihoclaptrinh.com/messages",
   ];
   const text = lines.join("\n");
 
@@ -125,27 +113,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, dry: true, text });
   }
 
+  // 1) Lưu vào hộp thư khách (khu quản trị → Tin nhắn). Lưu được là không mất khách,
+  //    kể cả khi Zalo trục trặc. Bảng chưa có (chưa chạy migration_leads_traffic.sql) thì bỏ qua.
+  let saved = false;
+  const supa = serviceSupabase();
+  if (supa) {
+    const { error } = await supa.from("leads").insert({
+      name, phone, need: NEEDS[need], course: courseName, message, page: page || "/", source,
+    });
+    if (error) console.error("[lead] chưa lưu được vào bảng leads:", error.message);
+    else saved = true;
+  }
+
+  // 2) Báo về Zalo của Thầy
+  let zaloOk = false;
   const token = process.env.ZALO_BOT_TOKEN;
   const chatId = token ? await adminChatId().catch(() => "") : "";
   if (!token || !chatId) {
     console.error("[lead] thiếu ZALO_BOT_TOKEN hoặc chat ID của Thầy");
-    return fail("config", 503);
-  }
-  try {
-    const res = await fetch(`${ZAPPS_BASE}/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      console.error("[lead] Zalo từ chối:", data?.description || res.status);
-      return fail("zalo", 502);
+  } else {
+    try {
+      const res = await fetch(`${ZAPPS_BASE}/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) console.error("[lead] Zalo từ chối:", data?.description || res.status);
+      else zaloOk = true;
+    } catch (e) {
+      console.error("[lead] không gọi được Zalo:", (e as Error).message);
     }
-  } catch (e) {
-    console.error("[lead] không gọi được Zalo:", (e as Error).message);
-    return fail("zalo", 502);
   }
+  if (!saved && !zaloOk) return fail("zalo", 502);
   hits.set(ip, [...mine, now]);
   recentPhones.set(phone, now);
   return NextResponse.json({ ok: true });
