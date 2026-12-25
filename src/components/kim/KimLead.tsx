@@ -46,6 +46,8 @@ export default function KimLead({ lang }: { lang: KimLang }) {
     setErr("");
     setState("sending");
     const { source } = visitSource();
+    // Chờ ít nhất ~1,2 giây để hiệu ứng "đang gửi" kịp hiện, không chớp một cái rồi mất
+    const minWait = new Promise((r) => setTimeout(r, 1200));
     try {
       const res = await fetch("/api/lead", {
         method: "POST",
@@ -63,6 +65,7 @@ export default function KimLead({ lang }: { lang: KimLang }) {
         }),
       });
       const data = await res.json().catch(() => ({}));
+      await minWait;
       if (res.ok && data.ok) {
         setState("sent");
         return;
@@ -74,6 +77,7 @@ export default function KimLead({ lang }: { lang: KimLang }) {
       }
       setState("error");
     } catch {
+      await minWait;
       setState("error");
     }
   }
@@ -115,7 +119,8 @@ export default function KimLead({ lang }: { lang: KimLang }) {
           </a>
         </div>
       ) : (
-        <form className="kim-enq-form" onSubmit={onSubmit} noValidate>
+        <form className={"kim-enq-form" + (state === "sending" ? " is-sending" : "")} onSubmit={onSubmit} noValidate aria-busy={state === "sending"}>
+          <span className="kim-enq-progress" aria-hidden="true" />
           <div className="kim-enq-row">
             <label className="kim-enq-field">
               <span>{x(["Tên của bạn", "Your name"])}</span>
@@ -187,12 +192,26 @@ export default function KimLead({ lang }: { lang: KimLang }) {
           )}
 
           <button className="kim-btn kim-btn-brass kim-enq-send" type="submit" disabled={state === "sending"}>
-            {state === "sending" ? x(["Đang gửi…", "Sending…"]) : x(["Gửi cho thầy Nghĩa", "Send to Nghia"])}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m22 2-7 20-4-9-9-4Z" />
-              <path d="M22 2 11 13" />
-            </svg>
+            {state === "sending" ? x(["Đang gửi tới thầy Nghĩa…", "Sending to Nghia…"]) : x(["Gửi cho thầy Nghĩa", "Send to Nghia"])}
+            {state === "sending" ? (
+              <span className="kim-enq-spin" aria-hidden="true" />
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+            )}
           </button>
+          {state === "sending" && (
+            <p className="kim-enq-wait" role="status">
+              {x(["Đang lưu yêu cầu và báo Zalo cho thầy, bạn chờ chút nhé", "Saving your request and pinging Nghia on Zalo, one moment"])}
+              <span className="kim-enq-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </p>
+          )}
           <small className="kim-enq-note">
             {x([
               "Bấm gửi là bạn đồng ý để AIhoclaptrinh liên hệ lại qua Zalo hoặc điện thoại.",

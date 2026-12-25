@@ -131,6 +131,8 @@ export default function TrafficPage() {
     (async () => {
       setState("loading");
       if (demo) {
+        await new Promise((r) => setTimeout(r, 700)); // giả thời gian tải, để thấy khung chờ
+        if (dead) return;
         setRows(sampleViews());
         setNow(Date.now());
         setState("ok");
@@ -232,7 +234,7 @@ export default function TrafficPage() {
               ))}
             </div>
             <button className="btn" onClick={() => setTick((n) => n + 1)} title={vi ? "Tải lại" : "Reload"} style={{ padding: "8px 10px" }}>
-              <RefreshCw size={14} strokeWidth={2} color="var(--text-2)" />
+              <RefreshCw size={14} strokeWidth={2} color="var(--text-2)" className={state === "loading" ? "spin" : undefined} />
             </button>
           </div>
         }
@@ -266,7 +268,7 @@ export default function TrafficPage() {
               <span style={{ color: "var(--text-2)", fontSize: 13, fontWeight: 500 }}>{k.label}</span>
               <k.Icon size={16} strokeWidth={2} color="var(--text-3)" />
             </div>
-            <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em" }}>{state === "loading" ? "…" : k.value}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em" }}>{state === "loading" ? <span className="sk" style={{ display: "inline-block", width: 96, height: 30, verticalAlign: "middle" }} /> : k.value}</div>
             {"note" in k && k.note ? <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 4 }}>{k.note}</div> : null}
           </div>
         ))}
@@ -291,7 +293,11 @@ export default function TrafficPage() {
           {/* đường lưới mờ ở mức cao nhất */}
           <div style={{ position: "absolute", left: 0, right: 0, top: 0, borderTop: "1px dashed var(--hairline)" }} />
           <span style={{ position: "absolute", right: 0, top: -16, fontSize: 11, color: "var(--text-3)" }}>{maxDay}</span>
-          {d.daysList.map((x, i) => (
+          {state === "loading" &&
+            d.daysList.map((x, i) => (
+              <div key={x.key} className="sk" style={{ flex: 1, height: 25 + ((i * 37) % 60) + "%", borderRadius: "4px 4px 0 0" }} />
+            ))}
+          {state !== "loading" && d.daysList.map((x, i) => (
             <div
               key={x.key}
               data-day={x.key}
@@ -329,20 +335,23 @@ export default function TrafficPage() {
           rows={d.pages.slice(0, 12).map((g) => ({ ...g, label: pageName(g.key, vi ? "vi" : "en") }))}
           vi={vi}
           showTime
+          loading={state === "loading"}
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <RankCard title={vi ? "Khách đến từ đâu" : "Sources"} sub={vi ? "Link khách bấm vào trang" : "Where visitors came from"} rows={d.sources.slice(0, 7).map((g) => ({ ...g, label: g.key }))} vi={vi} />
+          <RankCard title={vi ? "Khách đến từ đâu" : "Sources"} sub={vi ? "Link khách bấm vào trang" : "Where visitors came from"} rows={d.sources.slice(0, 7).map((g) => ({ ...g, label: g.key }))} vi={vi} loading={state === "loading"} />
           <RankCard
             title={vi ? "Khách xem ở đâu" : "Locations"}
             sub={vi ? "Theo mạng internet, ước lượng tới tỉnh/thành" : "Approximate, from network"}
             rows={d.places.slice(0, 7).map((g) => ({ ...g, label: g.key }))}
             vi={vi}
+            loading={state === "loading"}
           />
           <RankCard
             title={vi ? "Thiết bị" : "Devices"}
             icon={<MonitorSmartphone size={15} strokeWidth={2} color="var(--text-3)" />}
             rows={d.devices.map((g) => ({ ...g, label: g.key }))}
             vi={vi}
+            loading={state === "loading"}
           />
         </div>
       </div>
@@ -357,7 +366,13 @@ export default function TrafficPage() {
           <span>{vi ? "Nơi xem" : "Location"}</span>
           <span style={{ textAlign: "right" }}>{vi ? "Ở lại" : "Time"}</span>
         </div>
-        {d.recent.length === 0 && (
+        {state === "loading" &&
+          [0, 1, 2, 3, 4].map((i) => (
+            <div key={i} style={{ padding: "12px 20px", borderTop: "1px solid var(--hairline)" }}>
+              <div className="sk" style={{ height: 14, width: 60 + ((i * 13) % 35) + "%" }} />
+            </div>
+          ))}
+        {state !== "loading" && d.recent.length === 0 && (
           <div style={{ padding: "24px 20px", color: "var(--text-3)", fontSize: 13 }}>
             {vi ? "Chưa có lượt xem nào trong khoảng này." : "No views in this range."}
           </div>
@@ -383,7 +398,7 @@ export default function TrafficPage() {
 }
 
 function RankCard({
-  title, sub, rows, vi, showTime, icon,
+  title, sub, rows, vi, showTime, icon, loading,
 }: {
   title: string;
   sub?: string;
@@ -391,6 +406,7 @@ function RankCard({
   vi: boolean;
   showTime?: boolean;
   icon?: React.ReactNode;
+  loading?: boolean;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.views));
   return (
@@ -401,7 +417,14 @@ function RankCard({
       </div>
       {sub && <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>{sub}</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
-        {rows.length === 0 && <div style={{ fontSize: 13, color: "var(--text-3)" }}>{vi ? "Chưa có số liệu." : "No data yet."}</div>}
+        {loading &&
+          [70, 52, 38, 24].map((w) => (
+            <div key={w}>
+              <div className="sk" style={{ height: 13, width: w + "%" }} />
+              <div className="sk" style={{ height: 5, width: w + 20 + "%", marginTop: 7, borderRadius: 99 }} />
+            </div>
+          ))}
+        {!loading && rows.length === 0 && <div style={{ fontSize: 13, color: "var(--text-3)" }}>{vi ? "Chưa có số liệu." : "No data yet."}</div>}
         {rows.map((r) => (
           <div key={r.key} title={`${r.label}: ${r.views} ${vi ? "lượt xem" : "views"}, ${r.visitors} ${vi ? "người" : "visitors"}${showTime ? ", " + fmtSec(r.avg, vi) : ""}`}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13 }}>
