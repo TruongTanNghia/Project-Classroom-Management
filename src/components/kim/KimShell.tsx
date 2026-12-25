@@ -8,6 +8,7 @@ import KimContact from "./gen/KimContact";
 import KimLead from "./KimLead";
 import KimEnqCta from "./KimEnqCta";
 import KimTrack from "./KimTrack";
+import KimJsonLd from "./KimJsonLd";
 
 /* Khung chung của mọi trang công khai: cụm nút ngôn ngữ/giao diện, thanh mục lục, nội dung
    của trang, và chân trang là khối Liên hệ (anh Nghĩa dặn: trang nào cũng có).
@@ -62,6 +63,7 @@ export default function KimShell({ lang, dark, jewel, current, children }: Props
           <KimLead lang={lang} />
           <KimEnqCta lang={lang} />
           <KimTrack lang={lang} />
+          <KimJsonLd lang={lang} current={current} />
           <div className="kim-foot-bar">
             <a className="kim-foot-brand" href="/">
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -73,7 +73,11 @@ export function middleware(request: NextRequest) {
   if (page) {
     const url = request.nextUrl.clone();
     url.pathname = `${PUBLIC_HOME}/${page.section}`;
-    return NextResponse.rewrite(url);
+    // Trang nội bộ chỉ thấy /kim/<trang>; gửi kèm địa chỉ thật để page-meta.ts đặt tiêu đề,
+    // mô tả, canonical riêng cho từng khoá (/courses/hoc-may) — tốt cho máy tìm kiếm.
+    const headers = new Headers(request.headers);
+    headers.set("x-kim-path", pathname);
+    return NextResponse.rewrite(url, { request: { headers } });
   }
 
   // Tên nội bộ /kim/<trang> → địa chỉ công khai /<trang>; link cũ aihoclaptrinh.com/about
@@ -86,7 +90,12 @@ export function middleware(request: NextRequest) {
   }
 
   const allowed = ALLOWED_ON_PUBLIC.some((p) => under(pathname, p));
-  if (allowed) return NextResponse.next();
+  if (allowed) {
+    const res = NextResponse.next();
+    // Biên lai là giấy tờ riêng của học viên: không cho lên Google
+    if (under(pathname, "/bienlai")) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  }
 
   // Còn lại (dashboard, students, tuition…) → về trang Giới thiệu
   const url = request.nextUrl.clone();
