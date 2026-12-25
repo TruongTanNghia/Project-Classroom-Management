@@ -1,0 +1,236 @@
+/* Mẫu "Đăng ký tư vấn" (KimLead.tsx) — chân mọi trang, ngay dưới khối Liên hệ thép.
+   Tấm kim loại sáng, viền đồng thau; chỉ trắng, bạc, thép, vàng (luật màu mệnh Kim). */
+.kim-enq {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 32px 56px;
+  margin-top: 20px;
+  padding: clamp(26px, 5vw, 60px);
+  border-radius: 32px;
+  background: var(--surface);
+  background-image: var(--brushed);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 92px;
+}
+.kim-enq::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  border-radius: 32px 32px 0 0;
+  background: var(--plate);
+}
+.kim-enq-copy .kim-plate { margin-bottom: 16px; }
+.kim-enq h2 {
+  margin: 0;
+  max-width: 17ch;
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-weight: 800;
+  font-stretch: 114%;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.kim-enq-copy > p { margin: 16px 0 22px; max-width: 46ch; font-size: 16.5px; line-height: 1.65; color: var(--body); }
+.kim-enq-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.kim-enq-points li { position: relative; padding-left: 32px; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+.kim-enq-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--plate);
+  border: 1px solid #A9802C;
+}
+.kim-enq-points li::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 5px;
+  height: 9px;
+  border: solid #2E2412;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.kim-enq-form { display: grid; gap: 16px; align-content: start; }
+.kim-enq-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.kim-enq-field { display: grid; gap: 7px; }
+.kim-enq-field > span,
+.kim-enq-needs legend {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kim-enq input:not([type="radio"]),
+.kim-enq select,
+.kim-enq textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px: iPhone không tự phóng to khi bấm vào ô */
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.kim-enq textarea { resize: vertical; min-height: 92px; line-height: 1.5; }
+.kim-enq input::placeholder,
+.kim-enq textarea::placeholder { color: var(--muted); opacity: 0.75; }
+.kim-enq input:not([type="radio"]):focus,
+.kim-enq select:focus,
+.kim-enq textarea:focus {
+  outline: none;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(201, 154, 58, 0.25);
+}
+
+.kim-enq-needs { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kim-enq-needs legend { padding: 0; margin-bottom: 8px; }
+.kim-enq-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--page);
+  color: var(--body);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.kim-enq-chip:hover { border-color: var(--brass); }
+.kim-enq-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.kim-enq-chip:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(201, 154, 58, 0.35); }
+.kim-enq-chip.is-on { color: #24272B; background: var(--plate); border-color: #A9802C; }
+
+.kim-enq-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.kim-enq-err { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 600; color: var(--ink); background: var(--panel); border-left: 4px solid var(--brass); }
+.kim-enq-send { justify-self: start; min-width: 220px; justify-content: center; }
+.kim-enq-send:disabled { opacity: 0.7; cursor: progress; transform: none; }
+.kim-enq-note { font-size: 13px; color: var(--muted); }
+
+.kim-enq-done { display: grid; justify-items: start; align-content: center; gap: 12px; padding: 8px 0; }
+.kim-enq-tick { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: #2E2412; background: var(--plate); border: 1px solid #A9802C; box-shadow: 0 10px 24px -14px rgba(135, 99, 26, 0.9); }
+.kim-enq-done h3 { margin: 4px 0 0; font-size: 26px; font-weight: 800; font-stretch: 112%; }
+.kim-enq-done p { margin: 0 0 6px; max-width: 42ch; font-size: 16px; line-height: 1.6; color: var(--body); }
+
+@media (max-width: 1024px) {
+  .kim-enq { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .kim-enq { border-radius: 22px; padding: 22px 16px; }
+  .kim-enq::before { border-radius: 22px 22px 0 0; }
+  .kim-enq-row { grid-template-columns: minmax(0, 1fr); }
+  .kim-enq-send { justify-self: stretch; }
+}
+
+/* ---------- Chớp sáng viền mẫu khi khách bấm nút "Đăng ký học ngay" ---------- */
+.kim-enq.is-flash { animation: kimEnqFlash 1.6s var(--ease); }
+@keyframes kimEnqFlash {
+  0% { box-shadow: var(--shadow), 0 0 0 0 rgba(227, 186, 85, 0); }
+  25% { box-shadow: var(--shadow), 0 0 0 6px rgba(227, 186, 85, 0.55); }
+  100% { box-shadow: var(--shadow), 0 0 0 18px rgba(227, 186, 85, 0); }
+}
+
+/* ---------- Nút nổi "Đăng ký học ngay" (KimEnqCta.tsx) ---------- */
+.kim-cta-float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 39; /* dưới cụm nút ngôn ngữ / giao diện (40) */
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px 11px 22px;
+  border-radius: 999px;
+  border: 1px solid #A9802C;
+  color: #24272B;
+  background: var(--plate);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 14px 30px -12px rgba(135, 99, 26, 0.75), 0 2px 6px rgba(36, 39, 43, 0.18);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px) scale(0.94);
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), visibility 0s linear 0.45s;
+}
+.kim-cta-float.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), visibility 0s;
+}
+.kim-cta-float:hover { transform: translateY(-2px); background: linear-gradient(180deg, #F1D489, #D6A848); }
+.kim-cta-float:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.kim-cta-txt { display: grid; line-height: 1.15; }
+.kim-cta-txt b { font-size: 16px; font-weight: 800; font-stretch: 110%; letter-spacing: -0.01em; }
+.kim-cta-txt small { font-size: 12px; font-weight: 600; color: #4A3A18; }
+.kim-cta-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #F1D489;
+  background: #24272B;
+}
+/* vệt sáng lướt qua mặt nút, như ánh đèn trên kim loại */
+.kim-cta-float::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  transform: skewX(-18deg);
+}
+/* vòng sáng toả ra quanh nút */
+.kim-cta-halo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kim-cta-float.is-on::after { animation: kimCtaShine 4.2s ease-in-out 0.6s infinite; }
+  .kim-cta-float.is-on .kim-cta-arrow svg { animation: kimCtaBob 1.6s ease-in-out infinite; }
+  .kim-cta-float.is-on { animation: kimCtaRing 2.8s ease-out 1s infinite; }
+}
+@keyframes kimCtaShine {
+  0%, 62% { left: -60%; }
+  100% { left: 130%; }
+}
+@keyframes kimCtaBob {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+@keyframes kimCtaRing {
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 14px 30px -12px rgba(135, 99, 26, 0.75), 0 0 0 0 rgba(227, 186, 85, 0.55); }
+  70%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 14px 30px -12px rgba(135, 99, 26, 0.75), 0 0 0 16px rgba(227, 186, 85, 0); }
+}
+
+/* Điện thoại: cụm nút Menu / ngôn ngữ nằm góc dưới phải → nút đăng ký đứng ngay trên nó, trải ngang */
+@media (max-width: 640px) {
+  .kim-cta-float { left: 12px; right: 12px; bottom: 76px; justify-content: space-between; padding: 9px 9px 9px 20px; }
+  .kim-cta-txt b { font-size: 15.5px; }
+}

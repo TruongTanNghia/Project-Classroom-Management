@@ -6,6 +6,8 @@ import KimRouter from "./KimRouter";
 import { tx, type KimLang } from "./i18n-kim";
 import { HOME_NAV, PAGES, pad2, type PageKey } from "./site";
 import KimContact from "./gen/KimContact";
+import KimLead from "./KimLead";
+import KimEnqCta from "./KimEnqCta";
 
 /* Khung chung của mọi trang công khai: cụm nút ngôn ngữ/giao diện, thanh mục lục, nội dung
    của trang, và chân trang là khối Liên hệ (anh Nghĩa dặn: trang nào cũng có).
@@ -55,6 +57,8 @@ export default function KimShell({ lang, dark, jewel, current, children }: Props
 
         <footer className="kim-foot">
           <KimContact lang={lang} />
+          <KimLead lang={lang} />
+          <KimEnqCta lang={lang} />
           <div className="kim-foot-bar">
             <a className="kim-foot-brand" href="/">
               <KimPageIcon k="home" />
