@@ -1,5 +1,6 @@
 import { kimEnv, type KimPageProps } from "./env";
 
+import KimCredential from "@/components/kim/KimCredential";
 import KimShell from "@/components/kim/KimShell";
 import { KimExplore } from "@/components/kim/KimPageHero";
 import KimHero from "@/components/kim/gen/KimHero";
@@ -18,6 +19,7 @@ export default async function KimHomePage({ searchParams }: KimPageProps) {
   return (
     <KimShell lang={lang} dark={dark} jewel={jewel} current={null}>
       <KimHero lang={lang} />
+      <KimCredential lang={lang} />
       <KimExplore lang={lang} />
     </KimShell>
   );

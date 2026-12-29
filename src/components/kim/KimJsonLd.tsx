@@ -2,6 +2,7 @@
    Mọi trang: tổ chức AIhoclaptrinh, người (Trương Tấn Nghĩa, Co-Founder), website, đường dẫn
    breadcrumb. Trang Khoá học: thêm danh sách 9 khoá kèm học phí mỗi buổi.
    Chỉ ghi điều có thật trên trang (địa chỉ Nha Trang, số Zalo, email công khai ở khối Liên hệ). */
+import { CERT } from "./cert-data";
 import { COURSES, countSessions } from "./courses-data";
 import { tx, type KimLang } from "./i18n-kim";
 import { HOME_NAV, pageOf, type PageKey } from "./site";
@@ -39,6 +40,15 @@ export default function KimJsonLd({ lang, current }: { lang: KimLang; current: P
         "Machine learning", "Deep learning", "Reinforcement learning", "Computer vision",
         "NLP", "Large language models", "Edge AI", "AI agents", "Robotics",
       ],
+      hasCredential: {
+        "@type": "EducationalOccupationalCredential",
+        name: tx(lang, CERT.name),
+        credentialCategory: "certificate",
+        identifier: CERT.no,
+        dateCreated: CERT.issued,
+        image: SITE + CERT.img,
+        recognizedBy: { "@type": "CollegeOrUniversity", name: tx(lang, CERT.issuer) },
+      },
       sameAs: ["https://github.com/TruongTanNghia"],
     },
     {

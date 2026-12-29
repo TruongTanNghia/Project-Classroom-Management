@@ -1,0 +1,209 @@
+/* Khối "Chứng chỉ" ở trang chủ (KimCredential.tsx). Khung ảnh bằng đồng thau như tấm bằng
+   treo tường, nền nhôm xước; bấm ảnh mở bản khổ lớn trong <dialog>.
+   Ảnh chứng chỉ giữ nguyên màu (giấy tờ thật), mọi thứ quanh nó theo luật màu Kim. */
+
+.kim-cert-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  padding: 30px;
+  border-radius: 28px;
+  background: var(--brushed), var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.kim-cert-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--plate);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(107, 79, 51, 0.35), 0 26px 40px -26px rgba(36, 39, 43, 0.7);
+  cursor: zoom-in;
+  transition: translate 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.kim-cert-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(107, 79, 51, 0.45);
+}
+.kim-cert-frame:hover {
+  translate: 0 -4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(107, 79, 51, 0.35), 0 34px 50px -28px rgba(36, 39, 43, 0.8);
+}
+.kim-cert-frame:focus-visible {
+  outline: 3px solid var(--brass-ink);
+  outline-offset: 4px;
+}
+.kim-cert-zoom {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 50%;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-steel);
+  background: var(--steel);
+  border: 1px solid #a9802c;
+  box-shadow: 0 8px 18px -8px rgba(36, 39, 43, 0.7);
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+.kim-cert-frame:hover .kim-cert-zoom {
+  color: #2e2412;
+  background: var(--brass-2);
+}
+
+.kim-cert-frame {
+  margin-bottom: 16px;
+}
+.kim-cert-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.kim-cert-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--steel);
+  background: linear-gradient(135deg, var(--brass-2), var(--brass));
+}
+.kim-cert .kim-h2 {
+  max-width: 16ch;
+  font-size: clamp(30px, 3.4vw, 46px);
+}
+.kim-cert-lead {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--body);
+}
+.kim-cert-facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.kim-cert-facts > div {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.kim-cert-facts dt {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.kim-cert-facts dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.kim-cert-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Bản khổ lớn */
+.kim-cert-dlg {
+  width: min(1400px, 94vw);
+  max-width: none;
+  max-height: 94vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  overflow: visible;
+}
+.kim-cert-dlg::backdrop {
+  background: rgba(20, 22, 24, 0.84);
+  backdrop-filter: blur(3px);
+}
+.kim-cert-dlg img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 94vh;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+.kim-cert-x {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #a9802c;
+  border-radius: 50%;
+  color: #2e2412;
+  background: var(--plate);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.kim-cert-x:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kim-cert-dlg[open] {
+    animation: kim-cert-in 0.32s var(--ease);
+  }
+  .kim-cert-dlg[open]::backdrop {
+    animation: kim-cert-fade 0.32s ease;
+  }
+}
+@keyframes kim-cert-in {
+  from { opacity: 0; scale: 0.96; }
+}
+@keyframes kim-cert-fade {
+  from { opacity: 0; }
+}
+
+@media (max-width: 960px) {
+  .kim-cert-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+}
+@media (max-width: 640px) {
+  .kim-cert-frame {
+    padding: 8px;
+  }
+  .kim-cert-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .kim-cert-x {
+    top: -52px;
+    right: 0;
+  }
+}
